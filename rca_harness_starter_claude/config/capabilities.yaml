@@ -1,0 +1,74 @@
+# Kinds of check: tool, cost estimate (model calls, fitted from data), latency,
+# technique skill, and what each can and can't separate. Domain detail goes in knowledge skills.
+log_indexed:
+  tool: log_query
+  cost_calls: 1
+  latency_s: {mean: 7, max: 120}
+  batchable: true
+  technique: techniques/log-window
+  can_separate: "whether an event or state occurred in a window; counts; first occurrence; ordering"
+  cannot_separate: "intent; causes that leave no log; anything outside retention"
+log_raw_window:
+  tool: fetch_start/fetch_wait
+  cost_calls: 1
+  latency_s: {mean_seek: 10, mean_noseek: 517}
+  batchable: false
+  async: true
+  technique: techniques/log-window
+  can_separate: "fine-grained sequences, thread or queue interleaving, values not indexed"
+  cannot_separate: "same as log_indexed"
+code_understanding:
+  tool: code_read
+  cost_calls: 26                 # current fit; expect less with trace_to_code + narrow questions
+  batchable: false
+  technique: techniques/map-log-to-code
+  produces: behaviour_model      # NOT evidence
+code_evidence:
+  tool: code_read
+  cost_calls: 26
+  batchable: false
+  technique: techniques/by-design-intent
+  can_separate: "presence of guard, fallback, timeout or lock order at the pinned commit; intent markers"
+  cannot_separate: "what happened at runtime"
+  satisfies: [code_site, intent]
+code_history:
+  tool: history/blame/pr
+  cost_calls: 3
+  batchable: true
+  technique: techniques/attribution
+  can_separate: "what changed when; on which branch; in which build"
+  satisfies: [attribution]
+deploy_state:
+  tool: changes_in_effect
+  cost_calls: 1
+  batchable: true
+  technique: techniques/attribution
+  can_separate: "which build or config was running on the machine at a time"
+  satisfies: [attribution]
+compare_healthy:
+  tool: compare
+  cost_calls: 2
+  batchable: true
+  technique: techniques/compare-healthy-run
+  can_separate: "exposure: does the symptom occur without the suspected cause?"
+dump_read:
+  tool: artifact_read + sandbox_exec
+  cost_calls: 3
+  batchable: false
+  technique: techniques/crash-and-dumps
+  can_separate: "what each thread was doing at capture time; locks held; stacks"
+config_diff:
+  tool: config_history
+  cost_calls: 2
+  batchable: true
+  can_separate: "config changes before onset"
+workitem_context:
+  tool: workitem_read/comments/similar
+  cost_calls: 1
+  batchable: true
+  can_separate: "reported facts only (class: reported)"
+sandbox_join:
+  tool: sandbox_exec
+  cost_calls: 2
+  batchable: false
+  technique: techniques/timeline-refine

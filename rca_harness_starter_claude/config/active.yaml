@@ -1,0 +1,47 @@
+# All numbers live here. Docs quote them as {{path}}. Changing a number never means editing prose.
+version: 1
+scoring:
+  likelihood_ratio: {strong: 0.10, weak: 0.30}   # fit per capability after ~30 graded runs
+  unsure_likelihood: 0.5
+  disputed_counts_as: weak
+stop:
+  posterior: 0.95
+  voi_min_posterior: 0.80
+  voi_epsilon_nats_per_call: 0.004
+  min_code_findings: 2
+  require_refuter_attempt: true
+  obligations: [code_site, intent, attribution]
+suggestions:
+  count: 5
+  unsure_mass_trigger: 0.10
+  offlist_reason_required_beyond_rank: 3
+confidence:
+  high_requires: [stop_status_stop, verifier_verified, runtime_evidence_on_chain, obligations_met]
+  medium_min_posterior: 0.80
+time:
+  poll_wait_s: 240
+  max_blocking_tool_s: 240
+  snapshot_every_calls: 38                      # K* ≈ 25–44 depending on context growth; fit from data
+  snapshot_max_tokens: 8000
+  watchdog_idle_ping_s: 600
+  watchdog_run_flag_s: 3600
+batch:
+  max_cheap: 3
+  code_probes_batched: false
+results:
+  digest_max_chars: 2000
+  store_full_result: true
+budgets:
+  investigator_runaway_guard_calls: 260         # ~p95 of measured calls; a stuck-run guard, not a budget
+  verifier_calls: 10
+  followup_calls: 20
+  correction_calls: 12
+raw_logs:
+  window_max_minutes: 30
+  seek: true
+  partial_results_after_s: 180
+skills:
+  max_active: 3
+  routing_levels: 1
+run:
+  replay_cutoff: null                            # set per lab run

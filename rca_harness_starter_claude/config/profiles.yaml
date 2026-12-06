@@ -1,0 +1,13 @@
+# One algorithm. Profiles choose policy implementations and options. Lab variants live here.
+default:
+  policies: {rank: eig_per_cost, stop: verified_evidence_with_obligations, confidence: rules_v1}
+  verifier: single
+high_stakes:            # contested defect vs by-design, narrow margin, or a fix will be raised
+  inherits: default
+  verifier: single_plus_two_advocates      # prosecutor + rival steelman, 5 calls each, in parallel
+followup:
+  policies: {rank: eig_per_cost, stop: answer_from_ledger, confidence: rules_v1}
+  reopen: single_hop
+experiment_example:     # how to try an idea tomorrow without forking docs
+  inherits: default
+  policies: {rank: eig_per_cost_v2}

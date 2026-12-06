@@ -1,0 +1,20 @@
+rca-investigator:
+  model: <fixed family>
+  effort: xhigh
+  system_prompt: AGENTS.md
+  tool_profile: investigator   # inventory, timeline, ledger, probe_next/should_stop, batch_probe, code_read,
+                               # trace_to_code, history, compare, fetch jobs, sandbox, skills, snapshot,
+                               # propose_verdict. NO open-ended raw-log browsing outside probes.
+  workers: [rca-verifier, rca-advocate]
+rca-verifier:
+  model: <fixed family>
+  effort: xhigh
+  system_prompt: AGENTS.md
+  tool_profile: verifier       # ledger_view, read tools under lease, compare, history, sandbox, skills, verdict
+  workers: []
+rca-advocate:                  # used only by the high_stakes profile
+  model: <fixed family>
+  effort: xhigh
+  system_prompt: AGENTS.md
+  tool_profile: verifier
+  workers: []
