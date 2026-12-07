@@ -1,0 +1,137 @@
+# RCA A6 Hybrid — Tool Capabilities Catalog
+# Declares tool mapping, estimated model-call cost, latency profile, batch/async behavior,
+# technique skill routing, and which report obligations each capability can satisfy.
+
+log_indexed:
+  tool: log_query
+  cost_calls: 1
+  latency_s:
+    mean: 7
+    max: 120
+  batchable: true
+  async: false
+  obligations: []
+  technique: techniques/timeline-refine
+  evidence_class: incident_observed
+  can_separate: "event occurrence, counts, first anomaly onset, request/host scope, and relative ordering inside retention"
+  cannot_separate: "author intent, unlogged internal state, or events outside retention/sampling"
+
+log_raw_seek:
+  tool: fetch_start / fetch_wait
+  cost_calls: 1
+  latency_s:
+    mean_seek: 10
+    mean_cached: 1
+    max_wait: 180
+  batchable: false
+  async: true
+  obligations: []
+  technique: techniques/timeline-refine
+  evidence_class: incident_observed
+  notes: "Bounded <= 30 min window; binary-search byte-range seek with NVMe cache and single-flight dedup; never blocks past fetch_wait_max_s"
+  can_separate: "fine-grained thread/queue interleaving, raw payload fields, unindexed debug traces, exact sequence ordering"
+  cannot_separate: "author intent, rotated/missing files, or code-only logic invariants"
+
+code_bundle:
+  tool: symbol_bundle
+  cost_calls: 2
+  latency_s:
+    mean: 3
+    max: 15
+  batchable: false
+  async: false
+  obligations:
+    - code_site
+    - intent
+  technique: techniques/by-design-intent
+  evidence_class: code_behaviour
+  notes: "1-call bundle returning symbol definition, direct callers, direct callees, and recent git blame at pinned commit; serialized, never batched"
+  can_separate: "exact mechanism site, guards, retries, fallbacks, lock ordering, log levels, comments, and intent markers at pinned commit"
+  cannot_separate: "what actually executed at runtime on the affected host"
+
+trace_to_code:
+  tool: trace_to_code
+  cost_calls: 1
+  latency_s:
+    mean: 2
+    max: 10
+  batchable: true
+  async: false
+  obligations:
+    - code_site
+  technique: techniques/map-log-to-code
+  evidence_class: code_behaviour
+  can_separate: "exact source file/symbol emitting a log template, error string, stack frame, metric, or UI message at pinned commit"
+  cannot_separate: "runtime frequency, host exposure, or whether a sibling caller executed"
+
+code_history:
+  tool: code_history / changes_in_effect
+  cost_calls: 2
+  latency_s:
+    mean: 4
+    max: 30
+  batchable: true
+  async: false
+  obligations:
+    - attribution
+  technique: techniques/attribution
+  evidence_class: code_behaviour
+  notes: "Pairs commit/PR/branch history with deployment manifest and host build/config state prior to onset; strictly enforces replay_cutoff"
+  can_separate: "what changed, on which branch/build, and whether that build or config reached the affected machine before onset"
+  cannot_separate: "runtime trigger conditions when no recent change occurred"
+
+compare_window:
+  tool: compare_window
+  cost_calls: 2
+  latency_s:
+    mean: 10
+    max: 90
+  batchable: true
+  async: false
+  obligations: []
+  technique: techniques/compare-healthy-run
+  evidence_class: incident_observed
+  can_separate: "counterfactual exposure and removal: whether the symptom occurs without the suspected cause or ceases when the condition clears"
+  cannot_separate: "confounded comparisons with mismatched workload, build, config, or sampling"
+
+batch_calls:
+  tool: batch_calls
+  cost_calls: 1
+  latency_s:
+    mean: 12
+    max: 120
+  batchable: false
+  async: false
+  obligations: []
+  notes: "Executes up to batch.max_cheap_ops (5) independent cheap read-only operations concurrently in one turn; excludes code_bundle probes"
+  can_separate: "combines multiple independent cheap probes without paying repeated xhigh turn latency"
+  cannot_separate: "dependent chains where probe B requires an ID or symbol discovered by probe A"
+
+sandbox_client:
+  tool: sandbox_exec
+  cost_calls: 1
+  latency_s:
+    mean: 1
+    max: 30
+  batchable: false
+  async: false
+  obligations: []
+  technique: techniques/timeline-refine
+  evidence_class: incident_observed
+  notes: "0.6 s Python sandbox with mounted read-only data client for joins, clock alignment, dump parsing, and aggregation; outputs bounded digest <= digest_max_chars"
+  can_separate: "multi-source correlation, clock-skew alignment, crash dump thread/lock graphs, high-volume log reductions"
+  cannot_separate: "data outside mounted read-only artifacts or unretrieved remote logs"
+
+workitem_context:
+  tool: workitem_read
+  cost_calls: 1
+  latency_s:
+    mean: 2
+    max: 15
+  batchable: true
+  async: false
+  obligations: []
+  evidence_class: reported
+  notes: "Reads ticket body, comments, attachments, build/host metadata, and similar_cases (priors only, never evidence)"
+  can_separate: "reported symptoms, expected vs actual behavior, scope identifiers, and attached artifacts"
+  cannot_separate: "verified runtime occurrence (class reported never scores mathematically)"

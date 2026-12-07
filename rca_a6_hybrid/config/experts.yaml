@@ -1,0 +1,84 @@
+# RCA A6 Hybrid — Expert Agent Definitions
+# Fixed frontier model family at xhigh reasoning effort with immutable tool profiles.
+
+rca-investigator:
+  model_family: fixed_frontier
+  reasoning_effort: xhigh
+  system_prompt: AGENTS.md
+  kernel_prompt: core/kernel.md
+  role_prompt: roles/investigator.md
+  tool_profile: investigator
+  tool_profile_immutable: true
+  fresh_context_on_reset: true
+  continuation_policy: progress_gated_with_cstar_reset
+  allowed_tools:
+    - evidence_inventory
+    - workitem_read
+    - similar_cases
+    - ledger_init
+    - ledger_view
+    - behaviour_add
+    - probe_add
+    - probe_next
+    - submit
+    - timeline_add
+    - timeline_view
+    - gap_add
+    - should_stop
+    - propose_verdict
+    - snapshot
+    - render_report
+    - batch_calls
+    - log_query
+    - fetch_start
+    - fetch_wait
+    - symbol_bundle
+    - trace_to_code
+    - code_history
+    - changes_in_effect
+    - compare_window
+    - sandbox_exec
+    - skill_load
+    - skill_ref
+  disallowed_tools:
+    - write_file
+    - edit_file
+    - unrestricted_shell
+    - unbounded_raw_log_dump
+  workers:
+    - rca-verifier
+
+rca-verifier:
+  model_family: fixed_frontier
+  reasoning_effort: xhigh
+  system_prompt: AGENTS.md
+  kernel_prompt: core/kernel.md
+  role_prompt: roles/verifier.md
+  tool_profile: verifier
+  tool_profile_immutable: true
+  fresh_context: true
+  receives_investigator_prose: false
+  continuation_policy: hard_bounded_lease
+  allowed_tools:
+    - ledger_view
+    - timeline_view
+    - log_query
+    - fetch_start
+    - fetch_wait
+    - symbol_bundle
+    - trace_to_code
+    - code_history
+    - changes_in_effect
+    - compare_window
+    - sandbox_exec
+    - skill_load
+    - skill_ref
+    - submit_verification
+  disallowed_tools:
+    - ledger_init
+    - propose_verdict
+    - snapshot
+    - write_file
+    - edit_file
+    - spawn_worker
+  workers: []

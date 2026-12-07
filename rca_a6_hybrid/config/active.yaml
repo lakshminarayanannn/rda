@@ -1,0 +1,87 @@
+# RCA A6 Hybrid — Single Source of Truth for All Numeric Knobs
+# Every {{section.key}} placeholder across all Markdown docs resolves from this file.
+
+version: 2
+
+scoring:
+  likelihood_ratio:
+    strong: 0.10
+    weak: 0.30
+  cluster_decay_gamma: 0.25
+  unsure_likelihood: 0.5
+  disputed_counts_as: weak
+
+stop:
+  posterior: 0.93
+  voi_min_posterior: 0.80
+  voi_epsilon_nats_per_call: 0.005
+  min_code_findings: 2
+  require_refuter_attempt: true
+  obligations:
+    - code_site
+    - intent
+    - attribution
+
+suggestions:
+  count: 5
+  unsure_mass_trigger: 0.10
+  lookahead_depth: 2
+
+confidence:
+  high_requires:
+    - stop_status_stop
+    - verifier_verified
+    - runtime_evidence_on_chain
+    - obligations_met
+    - zero_cutoff_violations
+  medium_min_posterior: 0.80
+
+time:
+  cache_ttl_s: 300
+  cache_safe_idle_s: 240
+  fetch_wait_max_s: 180
+  partial_checkpoint_s: 15
+  watchdog_poll_s: 30
+  watchdog_stall_s: 600
+  watchdog_max_run_s: 7200
+  stage1_status_card_min: 12
+
+context_reset:
+  base_prefix_tokens: 30000
+  handoff_output_tokens: 3000
+  min_remaining_calls_for_reset: 5
+  max_context_tokens_safety: 450000
+
+guardrails:
+  investigator_stagnation_nudge_calls: 8
+  investigator_stagnation_stop_calls: 15
+  duplicate_probe_limit: 3
+  investigator_runaway_guard_calls: 250
+  verifier_max_calls: 10
+  factual_patch_max_calls: 6
+  max_factual_patch_rounds: 1
+  followup_max_calls: 12
+
+batch:
+  max_cheap_ops: 5
+  code_probes_batched: false
+
+results:
+  digest_max_chars: 8000
+  store_full_result: true
+
+raw_logs:
+  window_max_minutes: 30
+  binary_search_seek: true
+  probe_chunk_bytes: 65536
+  safety_pad_bytes: 1048576
+  nvme_cache_enabled: true
+  single_flight: true
+
+skills:
+  max_active: 3
+  max_doc_chars: 24000
+  max_doc_bytes: 32768
+
+run:
+  replay_cutoff: null

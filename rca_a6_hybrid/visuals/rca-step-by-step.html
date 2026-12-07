@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RCA Visual Guide — Simple 5-Step Log Fix</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #59636e;
+    --red: #cf222e;
+    --red-bg: #ffebe9;
+    --green: #1a7f37;
+    --green-bg: #dafbe1;
+    --blue: #0969da;
+    --blue-bg: #ddf4ff;
+    --purple: #8250df;
+    --amber-bg: #fff8c5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  h1 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+  }
+  .tab.active {
+    color: var(--text);
+    background: var(--bg);
+    border-color: var(--border);
+    position: relative;
+    top: 1px;
+  }
+  main { padding: 16px 18px 30px; max-width: 980px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .step-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .step-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .nav-btns { display: flex; gap: 8px; }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.btn:disabled { opacity: 0.4; cursor: default; }
+  .step-heading { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
+  .step-sub { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .side { border-radius: 10px; padding: 14px 16px; border: 2px solid var(--border); }
+  .side.old { background: #fff8f8; border-color: #ff8182; }
+  .side.new { background: #f4fdf6; border-color: #4ac26b; }
+  .side-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .side.old .side-label { color: var(--red); }
+  .side.new .side-label { color: var(--green); }
+  .side p { margin: 8px 0 0; font-size: 14px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .tag-red { background: var(--red-bg); color: var(--red); }
+  .tag-green { background: var(--green-bg); color: var(--green); }
+  .takeaway {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--amber-bg);
+    border: 1px solid #d4a72c;
+    font-size: 14px;
+  }
+  svg.diagram { width: 100%; height: auto; display: block; }
+  .node-box { cursor: pointer; }
+  .detail-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--blue-bg);
+    border: 1px solid #54aeff;
+    font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Step-by-Step Visual Guide: Fixing the Blocking Log Bottleneck</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('walk', this)">1. Simple 5-Step Log Fix</button>
+    <button class="tab" onclick="showTab('a6', this)">2. A6 Algorithm State Machine</button>
+    <button class="tab" onclick="showTab('mcp', this)">3. MCP Server Upgrades</button>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: SIMPLE 5-STEP VISUAL STORY ==================== -->
+  <section id="tab-walk" class="panel active">
+    <div class="card">
+      <div class="step-nav">
+        <div class="step-pills" id="pills"></div>
+        <div class="nav-btns">
+          <button class="btn" id="btnPrev" onclick="goStep(cur - 1)">◀ Prev</button>
+          <button class="btn primary" id="btnNext" onclick="goStep(cur + 1)">Next Step ▶</button>
+        </div>
+      </div>
+
+      <h2 class="step-heading" id="sTitle"></h2>
+      <p class="step-sub" id="sSub"></p>
+
+      <div class="compare-grid">
+        <div class="side old">
+          <div class="side-label">
+            <span>TODAY (Blocking Whole-File Stream)</span>
+            <span class="tag tag-red" id="oldBadge"></span>
+          </div>
+          <div id="oldSvg"></div>
+          <p id="oldDesc"></p>
+        </div>
+
+        <div class="side new">
+          <div class="side-label">
+            <span>NEW SOLUTION (Async Ticket + Phone-Book Jump + Local Cache)</span>
+            <span class="tag tag-green" id="newBadge"></span>
+          </div>
+          <div id="newSvg"></div>
+          <p id="newDesc"></p>
+        </div>
+      </div>
+
+      <div class="takeaway" id="sTakeaway"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: A6 PURE ALGORITHM STATE MACHINE ==================== -->
+  <section id="tab-a6" class="panel">
+    <div class="card">
+      <strong style="font-size:16px;">Optimal Pure RCA Algorithm (A6): State Machine</strong>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">1 Investigator (Log + Code Search) + 1 Fresh Validator · Click any state for a plain-English explanation</div>
+      <svg class="diagram" viewBox="0 0 1100 660" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1f2328"/></marker>
+          <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1a7f37"/></marker>
+          <marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#bf3989"/></marker>
+          <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#cf222e"/></marker>
+          <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#0969da"/></marker>
+        </defs>
+        <rect x="16" y="14" width="1068" height="320" rx="12" fill="#fbefff" fill-opacity="0.55" stroke="#c297ff" stroke-width="1.5"/>
+        <text x="32" y="38" font-size="14" font-weight="700" fill="#6639ba">PHASE 1 · Single Investigator (Log &amp; Code Search Interleaved)</text>
+        <rect x="16" y="356" width="1068" height="290" rx="12" fill="#ddf4ff" fill-opacity="0.55" stroke="#54aeff" stroke-width="1.5"/>
+        <text x="32" y="380" font-size="14" font-weight="700" fill="#0969da">PHASE 2 · Code Check + 1 Fresh Validator (No Rework Loops)</text>
+
+        <g class="node-box" onclick="explainA6('s0')">
+          <rect x="36" y="68" width="195" height="102" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+          <text x="133" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#0969da">S0 · ORIENT</text>
+          <text x="133" y="117" text-anchor="middle" font-size="13" fill="#1f2328">Read Ticket &amp; Scope</text>
+          <text x="133" y="137" text-anchor="middle" font-size="13" fill="#1f2328">Anchor Timeline</text>
+        </g>
+        <line x1="231" y1="119" x2="282" y2="119" stroke="#1f2328" stroke-width="2" marker-end="url(#arr)"/>
+
+        <g class="node-box" onclick="explainA6('s1')">
+          <rect x="285" y="68" width="215" height="102" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="2"/>
+          <text x="392" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#8250df">S1 · LIST RIVALS</text>
+          <text x="392" y="117" text-anchor="middle" font-size="13" fill="#1f2328">2–4 Competing Causes</text>
+          <text x="392" y="137" text-anchor="middle" font-size="13" fill="#1f2328">+ Mandatory By-Design</text>
+        </g>
+        <line x1="500" y1="119" x2="552" y2="119" stroke="#1f2328" stroke-width="2" marker-end="url(#arr)"/>
+
+        <g class="node-box" onclick="explainA6('s2')">
+          <rect x="555" y="60" width="265" height="118" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="2.5"/>
+          <text x="687" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">S2 · PICK BEST SEPARATOR</text>
+          <text x="687" y="111" text-anchor="middle" font-size="13" fill="#1f2328">Mix Log + Code Search</text>
+          <text x="687" y="131" text-anchor="middle" font-size="13" fill="#1f2328">Allow 1-step Setup Read</text>
+          <text x="687" y="151" text-anchor="middle" font-size="12.5" fill="#1a7f37">Score ALL Causes (No Double-Count)</text>
+        </g>
+        <line x1="820" y1="119" x2="872" y2="119" stroke="#1f2328" stroke-width="2" marker-end="url(#arr)"/>
+
+        <g class="node-box" onclick="explainA6('d1')">
+          <rect x="875" y="64" width="188" height="110" rx="10" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+          <text x="969" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#9a6700">STOP CHECK</text>
+          <text x="969" y="112" text-anchor="middle" font-size="12.5" fill="#1f2328">1 clear winner?</text>
+          <text x="969" y="131" text-anchor="middle" font-size="12.5" fill="#1f2328">Rivals ruled out?</text>
+          <text x="969" y="150" text-anchor="middle" font-size="12.5" fill="#1f2328">Code/Intent/Attr met?</text>
+        </g>
+
+        <path d="M 969 64 L 969 44 L 687 44 L 687 58" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrG)"/>
+        <text x="828" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7f37">next check</text>
+
+        <g class="node-box" onclick="explainA6('s1b')">
+          <rect x="285" y="220" width="235" height="90" rx="10" fill="#ffeff7" stroke="#bf3989" stroke-width="2"/>
+          <text x="402" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#bf3989">S1b · MULTI-CAUSE</text>
+          <text x="402" y="268" text-anchor="middle" font-size="12.5" fill="#1f2328">All single causes fail?</text>
+          <text x="402" y="288" text-anchor="middle" font-size="12.5" fill="#1f2328">Combine Cause A + Cause B</text>
+        </g>
+        <path d="M 620 178 L 620 265 L 522 265" fill="none" stroke="#bf3989" stroke-width="2" marker-end="url(#arrP)"/>
+        <line x1="392" y1="220" x2="392" y2="172" stroke="#bf3989" stroke-width="2" marker-end="url(#arrP)"/>
+
+        <g class="node-box" onclick="explainA6('s2b')">
+          <rect x="650" y="220" width="245" height="90" rx="10" fill="#e0fbfc" stroke="#0e7c86" stroke-width="2"/>
+          <text x="772" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0e7c86">HONEST GAP</text>
+          <text x="772" y="268" text-anchor="middle" font-size="12.5" fill="#1f2328">Evidence missing</text>
+          <text x="772" y="288" text-anchor="middle" font-size="12.5" fill="#1f2328">Publish Medium/Low + Gap</text>
+        </g>
+        <path d="M 920 174 L 920 265 L 897 265" fill="none" stroke="#0e7c86" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+
+        <line x1="990" y1="174" x2="990" y2="404" stroke="#0969da" stroke-width="2.5" marker-end="url(#arrB)"/>
+
+        <g class="node-box" onclick="explainA6('s3')">
+          <rect x="830" y="406" width="232" height="110" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+          <text x="946" y="434" text-anchor="middle" font-size="14" font-weight="700" fill="#0969da">S3 · CODE CHECK ($0)</text>
+          <text x="946" y="458" text-anchor="middle" font-size="12.5" fill="#1f2328">Server verifies exact quotes,</text>
+          <text x="946" y="478" text-anchor="middle" font-size="12.5" fill="#1f2328">timestamps &amp; replay cutoff</text>
+        </g>
+        <line x1="830" y1="461" x2="764" y2="461" stroke="#1f2328" stroke-width="2" marker-end="url(#arr)"/>
+
+        <g class="node-box" onclick="explainA6('s4')">
+          <rect x="422" y="398" width="340" height="126" rx="10" fill="#fff8c5" stroke="#9a6700" stroke-width="2.5"/>
+          <text x="592" y="426" text-anchor="middle" font-size="14" font-weight="700" fill="#9a6700">S4 · 1 FRESH VALIDATOR</text>
+          <text x="592" y="449" text-anchor="middle" font-size="12.5" fill="#1f2328">Tries to break the winner (≤10 calls):</text>
+          <text x="592" y="471" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f2328">Healthy run? Removed? Timing? Intended?</text>
+          <text x="592" y="493" text-anchor="middle" font-size="12" fill="#9a6700">+ argues for the #2 rival</text>
+        </g>
+        <line x1="422" y1="461" x2="364" y2="461" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#arrG)"/>
+
+        <g class="node-box" onclick="explainA6('s5')">
+          <rect x="36" y="398" width="325" height="126" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="2.5"/>
+          <text x="198" y="428" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">S5 · PUBLISH REPORT</text>
+          <text x="198" y="454" text-anchor="middle" font-size="13" fill="#1f2328">VERIFIED → High Confidence</text>
+          <text x="198" y="476" text-anchor="middle" font-size="13" fill="#1f2328">DISPUTE / GAP → Medium</text>
+          <text x="198" y="498" text-anchor="middle" font-size="12" fill="#59636e">Rendered by code (No Writer LLM)</text>
+        </g>
+
+        <g class="node-box" onclick="explainA6('s4b')">
+          <rect x="442" y="550" width="300" height="78" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+          <text x="592" y="576" text-anchor="middle" font-size="13.5" font-weight="700" fill="#cf222e">S4b · PATCH 1 BROKEN HOP (Max 1×)</text>
+          <text x="592" y="598" text-anchor="middle" font-size="12.5" fill="#1f2328">Factual mistake only (never loop on opinions)</text>
+        </g>
+        <line x1="592" y1="524" x2="592" y2="548" stroke="#cf222e" stroke-width="2" marker-end="url(#arrR)"/>
+        <path d="M 742 589 L 946 589 L 946 518" fill="none" stroke="#cf222e" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrR)"/>
+      </svg>
+      <div class="detail-box" id="a6Detail"><b>Tip:</b> Click any box above to see what that step does.</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: MCP SERVER ARCHITECTURE ==================== -->
+  <section id="tab-mcp" class="panel">
+    <div class="card">
+      <strong style="font-size:16px;">MCP Server Upgrades Needed for A6</strong>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">Progress-gated safety (no tight hard budgets that hurt quality) + Async Range-Seek Raw Logs</div>
+      <svg class="diagram" viewBox="0 0 1100 560" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="mA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1f2328"/></marker></defs>
+        <rect x="16" y="14" width="290" height="530" rx="12" fill="#fbefff" fill-opacity="0.5" stroke="#c297ff"/>
+        <text x="32" y="40" font-size="14" font-weight="700" fill="#6639ba">1 · Investigator &amp; Validator</text>
+        <rect x="334" y="14" width="440" height="530" rx="12" fill="#ddf4ff" fill-opacity="0.5" stroke="#54aeff"/>
+        <text x="350" y="40" font-size="14" font-weight="700" fill="#0969da">2 · Owned MCP Tool Server</text>
+        <rect x="802" y="14" width="282" height="530" rx="12" fill="#dafbe1" fill-opacity="0.5" stroke="#4ac26b"/>
+        <text x="818" y="40" font-size="14" font-weight="700" fill="#1a7f37">3 · Remote Data &amp; Sandbox</text>
+
+        <rect x="34" y="66" width="254" height="106" rx="10" fill="#fff" stroke="#8250df" stroke-width="2"/>
+        <text x="161" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#8250df">1× Investigator (xhigh)</text>
+        <text x="161" y="118" text-anchor="middle" font-size="12.5">Never blocks on raw logs</text>
+        <text x="161" y="138" text-anchor="middle" font-size="12.5">Resets context cleanly on long bugs</text>
+
+        <rect x="34" y="198" width="254" height="104" rx="10" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+        <text x="161" y="228" text-anchor="middle" font-size="14" font-weight="700" fill="#9a6700">1× Fresh Validator (≤10 calls)</text>
+        <text x="161" y="250" text-anchor="middle" font-size="12.5">Reads ledger + compare_window()</text>
+        <text x="161" y="270" text-anchor="middle" font-size="12.5">Tests 4 counterfactuals + rival</text>
+
+        <rect x="34" y="328" width="254" height="96" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+        <text x="161" y="356" text-anchor="middle" font-size="14" font-weight="700" fill="#cf222e">Stagnation &amp; Stall Watchdog</text>
+        <text x="161" y="378" text-anchor="middle" font-size="12.5">Stops spinning loops, NOT real work</text>
+        <text x="161" y="398" text-anchor="middle" font-size="12.5">Kills 7–22 h stuck sessions</text>
+
+        <rect x="354" y="64" width="400" height="106" rx="10" fill="#fff" stroke="#0969da" stroke-width="2.5"/>
+        <text x="554" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#0969da">Structured Ledger + Code Gate</text>
+        <text x="554" y="112" text-anchor="middle" font-size="12.5">Cluster-capped scoring + 2-step prereq lookahead</text>
+        <text x="554" y="132" text-anchor="middle" font-size="12.5">Auto quote/cutoff verification + server confidence cap</text>
+        <text x="554" y="152" text-anchor="middle" font-size="12" fill="#59636e">Deterministic report rendering (No Writer LLM)</text>
+
+        <rect x="354" y="190" width="400" height="114" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="2.5"/>
+        <text x="554" y="216" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">Async Raw-Log Tasks + Range Seek (P0)</text>
+        <text x="554" y="238" text-anchor="middle" font-size="12.5">fetch_start() → ticket in &lt;2 s | fetch_wait(≤180 s)</text>
+        <text x="554" y="258" text-anchor="middle" font-size="12.5">Binary-search 64 KB probes → read only 15 MB slice</text>
+        <text x="554" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7f37">517 s → ~5–30 s · Zero cache rewrites</text>
+
+        <rect x="354" y="324" width="400" height="94" rx="10" fill="#e0fbfc" stroke="#0e7c86" stroke-width="2"/>
+        <text x="554" y="352" text-anchor="middle" font-size="14" font-weight="700" fill="#0e7c86">Local NVMe Cache + Single-Flight (P1)</text>
+        <text x="554" y="374" text-anchor="middle" font-size="12.5">Repeat reads (Validator, follow-ups) = 0 MB, 0.5 s</text>
+
+        <rect x="354" y="438" width="400" height="90" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="2"/>
+        <text x="554" y="464" text-anchor="middle" font-size="14" font-weight="700" fill="#8250df">Fast Code &amp; Batch Tools</text>
+        <text x="554" y="486" text-anchor="middle" font-size="12.5">symbol_bundle · batch_calls · compare_window · sandbox_client</text>
+
+        <rect x="822" y="186" width="242" height="120" rx="10" fill="#fff" stroke="#1a7f37" stroke-width="2.5"/>
+        <text x="943" y="216" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">Remote 10 GB Log Share</text>
+        <text x="943" y="240" text-anchor="middle" font-size="12.5">Binary-search jump (~2.2 MB)</text>
+        <text x="943" y="262" text-anchor="middle" font-size="12.5">Download only 15 MB slice</text>
+
+        <rect x="822" y="330" width="242" height="86" rx="10" fill="#fff" stroke="#0969da" stroke-width="2"/>
+        <text x="943" y="360" text-anchor="middle" font-size="14" font-weight="700" fill="#0969da">Indexed Logs &amp; Git Code</text>
+        <text x="943" y="384" text-anchor="middle" font-size="12.5">0.6–7 s fast reads</text>
+
+        <rect x="822" y="438" width="242" height="90" rx="10" fill="#fff" stroke="#8250df" stroke-width="2"/>
+        <text x="943" y="468" text-anchor="middle" font-size="14" font-weight="700" fill="#8250df">Sandbox File Store</text>
+        <text x="943" y="492" text-anchor="middle" font-size="12.5">Saved JSONL + ≤8k summaries</text>
+
+        <line x1="288" y1="118" x2="352" y2="118" stroke="#1f2328" stroke-width="2" marker-end="url(#mA)"/>
+        <line x1="288" y1="248" x2="352" y2="248" stroke="#1f2328" stroke-width="2" marker-end="url(#mA)"/>
+        <line x1="754" y1="246" x2="820" y2="246" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#mA)"/>
+        <line x1="754" y1="373" x2="820" y2="373" stroke="#0969da" stroke-width="2" marker-end="url(#mA)"/>
+        <line x1="754" y1="483" x2="820" y2="483" stroke="#8250df" stroke-width="2" marker-end="url(#mA)"/>
+      </svg>
+    </div>
+  </section>
+</main>
+
+<script>
+  function showTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  const steps = [
+    {
+      pill: 'Step 1: Ask',
+      title: 'Step 1 (t = 0 s) — Agent asks for 5 minutes of logs (14:10–14:15)',
+      sub: 'The remote machine has a huge 10 GB log file covering the whole day (00:00–23:59). The agent only needs 5 minutes around the bug.',
+      oldBadge: 'WAITS ON THE PHONE',
+      oldSvg: `<svg class="diagram" viewBox="0 0 680 96"><rect x="10" y="18" width="170" height="60" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="2"/><text x="95" y="44" text-anchor="middle" font-size="14" font-weight="700">Investigator</text><text x="95" y="64" text-anchor="middle" font-size="12" fill="#cf222e">Calls &amp; BLOCKS</text><line x1="180" y1="48" x2="275" y2="48" stroke="#cf222e" stroke-width="2.5"/><polygon points="275,43 287,48 275,53" fill="#cf222e"/><text x="232" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#cf222e">read_log()</text><rect x="290" y="18" width="165" height="60" rx="8" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/><text x="372" y="44" text-anchor="middle" font-size="14" font-weight="700">MCP Server</text><text x="372" y="64" text-anchor="middle" font-size="12">Holds turn frozen</text><rect x="490" y="18" width="180" height="60" rx="8" fill="#eaeef2" stroke="#59636e" stroke-width="2"/><text x="580" y="44" text-anchor="middle" font-size="14" font-weight="700">10 GB Remote File</text><text x="580" y="64" text-anchor="middle" font-size="12">00:00 ─────── 23:59</text></svg>`,
+      oldDesc: 'The agent calls <b>read_log(14:10–14:15)</b> and sits completely frozen waiting for an answer. It cannot read code or run any other tool until the server finishes.',
+      newBadge: 'GETS TICKET IN < 2 s',
+      newSvg: `<svg class="diagram" viewBox="0 0 680 96"><rect x="10" y="18" width="170" height="60" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="2"/><text x="95" y="44" text-anchor="middle" font-size="14" font-weight="700">Investigator</text><text x="95" y="64" text-anchor="middle" font-size="12" fill="#1a7f37">FREE in &lt; 2 sec!</text><line x1="180" y1="36" x2="275" y2="36" stroke="#1a7f37" stroke-width="2"/><polygon points="275,31 287,36 275,41" fill="#1a7f37"/><text x="232" y="28" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a7f37">fetch_start()</text><line x1="287" y1="62" x2="192" y2="62" stroke="#0969da" stroke-width="2" stroke-dasharray="4,3"/><polygon points="192,57 180,62 192,67" fill="#0969da"/><text x="235" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0969da">Ticket #42 (&lt;2 s)</text><rect x="290" y="18" width="170" height="60" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/><text x="375" y="44" text-anchor="middle" font-size="14" font-weight="700">MCP Server</text><text x="375" y="64" text-anchor="middle" font-size="12">Fetches in background</text><rect x="495" y="18" width="175" height="60" rx="8" fill="#eaeef2" stroke="#1a7f37" stroke-width="2"/><text x="582" y="44" text-anchor="middle" font-size="14" font-weight="700">10 GB Remote File</text><text x="582" y="64" text-anchor="middle" font-size="12">Target: 14:10–14:15</text></svg>`,
+      newDesc: 'Think of ordering coffee: instead of standing frozen at the counter, the MCP server immediately hands back <b>Ticket #42 (&lt; 2 s)</b> and fetches the log in the background.',
+      takeaway: '<b>Why Step 1 matters:</b> Switching to an async ticket immediately unblocks the agent so it NEVER sits idle waiting on a slow file share.'
+    },
+    {
+      pill: 'Step 2: Jump vs Stream',
+      title: 'Step 2 — How the Server Finds 14:10–14:15 Inside a 10 GB File',
+      sub: 'Why today takes 517 seconds vs. ~5–30 seconds with the Phone-Book (Binary-Search) Trick.',
+      oldBadge: 'READS ALL 10,240 MB (517 s)',
+      oldSvg: `<svg class="diagram" viewBox="0 0 680 115"><text x="10" y="20" font-size="13" font-weight="700" fill="#cf222e">Reads EVERY byte from 00:00 → 23:59 over slow network, throws away 99.8%!</text><rect x="10" y="34" width="660" height="44" rx="6" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/><rect x="10" y="34" width="660" height="44" rx="6" fill="#cf222e" fill-opacity="0.22"/><rect x="420" y="34" width="18" height="44" fill="#1a7f37"/><text x="210" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="#cf222e">────── Streams 10,240 MB linearly (~8.5 min!) ──────▶</text><text x="10" y="98" font-size="12" fill="#59636e">Byte 0 (00:00)</text><text x="429" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7f37">14:10–14:15 (only 15 MB!)</text><text x="670" y="98" text-anchor="end" font-size="12" fill="#59636e">10 GB (23:59)</text></svg>`,
+      oldDesc: 'Even for a 1-minute window, today’s server copies the <b>entire 10 GB file</b> across the network before filtering a single line. That’s why mean wait is <b>517 s</b> (with frequent 600 s timeouts).',
+      newBadge: 'READS ONLY 17.2 MB (~5–30 s)',
+      newSvg: `<svg class="diagram" viewBox="0 0 680 125"><text x="10" y="18" font-size="13" font-weight="700" fill="#1a7f37">Phone-Book Binary Search: Jump straight to 14:10 using tiny 64 KB peeks!</text><rect x="10" y="48" width="660" height="44" rx="6" fill="#eaeef2" stroke="#59636e" stroke-width="1.5"/><rect x="420" y="48" width="20" height="44" fill="#1a7f37"/><line x1="340" y1="36" x2="340" y2="96" stroke="#8250df" stroke-width="3"/><text x="340" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8250df">1: 50% (12:00 → go right)</text><line x1="505" y1="36" x2="505" y2="96" stroke="#8250df" stroke-width="3"/><text x="515" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8250df">2: 75% (15:00 → go left)</text><line x1="428" y1="36" x2="428" y2="96" stroke="#1a7f37" stroke-width="3"/><text x="430" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7f37">Found! Download ONLY 15 MB [14:10–14:15]</text><text x="10" y="114" font-size="11.5" fill="#59636e">Byte 0 (skipped!)</text><text x="670" y="114" text-anchor="end" font-size="11.5" fill="#59636e">10 GB (skipped!)</text></svg>`,
+      newDesc: 'Because log lines are sorted by time, the server opens the file in the middle (50%), peeks at 64 KB, jumps right or left, and lands on <b>14:10</b> in ~18 tiny peeks (~2.2 MB total) — then downloads <b>only the 15 MB slice</b> (<b>595× less data</b>!).',
+      takeaway: '<b>Why Step 2 fixes the root bottleneck:</b> Reading 17 MB instead of 10,240 MB cuts network transfer from <b>517 seconds down to ~5–30 seconds</b> and eliminates 600 s timeouts.'
+    },
+    {
+      pill: 'Step 3: Overlap',
+      title: 'Step 3 (t = 2 s → 48 s) — What the Agent Does While Logs Fetch',
+      sub: 'Agent productivity during the first minute.',
+      oldBadge: '0% WORK DONE (FROZEN)',
+      oldSvg: `<svg class="diagram" viewBox="0 0 680 92"><rect x="10" y="16" width="660" height="58" rx="8" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/><text x="340" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="#cf222e">AGENT SITTING COMPLETELY IDLE</text><text x="340" y="62" text-anchor="middle" font-size="12.5" fill="#59636e">Waiting for server to finish streaming 10 GB... (0 code reads, 0 git checks)</text></svg>`,
+      oldDesc: 'Because the log tool blocks, the Investigator cannot inspect code, check git history, or test any rival hypothesis for the next ~8.5 minutes.',
+      newBadge: 'CODE + LOG RUN TOGETHER',
+      newSvg: `<svg class="diagram" viewBox="0 0 680 112"><rect x="10" y="8" width="660" height="44" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="2"/><text x="24" y="35" font-size="13" font-weight="700" fill="#8250df">Agent Lane:</text><rect x="125" y="15" width="160" height="30" rx="6" fill="#8250df"/><text x="205" y="35" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">symbol_bundle()</text><rect x="295" y="15" width="145" height="30" rx="6" fill="#8250df"/><text x="367" y="35" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">git blame / PR</text><rect x="450" y="15" width="195" height="30" rx="6" fill="#8250df"/><text x="547" y="35" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">indexed log check</text><rect x="10" y="60" width="660" height="44" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/><text x="24" y="87" font-size="13" font-weight="700" fill="#1a7f37">MCP Lane:</text><rect x="125" y="67" width="120" height="30" rx="6" fill="#1a7f37"/><text x="185" y="87" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Seek (~5–30 s)</text><text x="265" y="87" font-size="12.5" font-weight="700" fill="#1a7f37">✓ DONE &amp; READY in Sandbox before agent even asks!</text></svg>`,
+      newDesc: 'Both lanes run at the same time! While the MCP server finishes the 15 MB range seek in seconds, the Investigator is already reading code and git history. <b>Zero blocked time.</b>',
+      takeaway: '<b>Real parallelism without extra LLM agents:</b> The server fetches raw logs while your single Investigator reads code.'
+    },
+    {
+      pill: 'Step 4: Cache Cliff',
+      title: 'Step 4 (t = 300 s) — The Hidden Killer: 5-Minute Prompt Cache Expiry',
+      sub: 'Why blocking on raw logs quietly adds $4–$20 per hard bug.',
+      oldBadge: 'CACHE EXPIRED → 25× COST!',
+      oldSvg: `<svg class="diagram" viewBox="0 0 680 106"><rect x="10" y="24" width="380" height="50" rx="6" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/><text x="200" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#cf222e">0 s ── Agent idle 300 s ──</text><line x1="390" y1="8" x2="390" y2="94" stroke="#cf222e" stroke-width="3" stroke-dasharray="5,4"/><text x="390" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#cf222e">300 s TTL CLIFF</text><rect x="395" y="24" width="275" height="50" rx="6" fill="#fff8c5" stroke="#cf222e" stroke-width="2.5"/><text x="532" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#cf222e">CACHE WIPED OUT!</text><text x="532" y="64" text-anchor="middle" font-size="12">Next call rewrites full context ($4–$20)</text></svg>`,
+      oldDesc: 'Prompt cache expires after <b>5 minutes (300 s) of idle time</b>. Because 517 s &gt; 300 s, every blocking raw-log read wipes the cache and forces the next call to rewrite the entire conversation at <b>25× cost</b> ($3.20/M vs $0.128/M).',
+      newBadge: 'CACHE STAYS HOT ($0 PENALTY)',
+      newSvg: `<svg class="diagram" viewBox="0 0 680 100"><rect x="10" y="22" width="660" height="54" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/><text x="340" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">Every ~15 s code turn resets the 300 s cache clock → ALWAYS HOT!</text><text x="340" y="65" text-anchor="middle" font-size="12.5" fill="#1f2328">Even on an unseekable gzip file, fetch_wait() stops at ≤180 s (never hits 300 s!)</text></svg>`,
+      newDesc: 'Because the agent stays active doing code checks (and any wait is capped at <b>≤180 s</b>), it <b>never sits idle for 5 minutes</b>. Every turn reads cheap cached tokens ($0.128/M).',
+      takeaway: '<b>Double win:</b> Fixing blocking logs saves ~15–20 minutes on Bug C AND deletes the <b>$4–$20/run</b> cache-rewrite penalty.'
+    },
+    {
+      pill: 'Step 5: Result & Cache',
+      title: 'Step 5 — Final Score & Instant Repeat Reads (0.5 s, 0 MB)',
+      sub: 'Comparing the exact same 1 raw-log check + 3 code checks, plus what happens when the Validator checks it.',
+      oldBadge: '578 s (~9.6 min) + RE-STREAMS AGAIN',
+      oldSvg: `<svg class="diagram" viewBox="0 0 680 96"><rect x="10" y="16" width="660" height="64" rx="8" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/><text x="340" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#cf222e">1st read: 578 s + 10,240 MB + Cache Rewrite Penalty</text><text x="340" y="66" text-anchor="middle" font-size="13" fill="#1f2328">Validator checks same log window? Streams 10,240 MB ALL OVER AGAIN (+517 s!)</text></svg>`,
+      oldDesc: 'Total time for just ONE log check + 3 code checks: <b>~9.6 minutes</b>. Worse, if the Validator or a follow-up checks that same window, it suffers another 517 s stream.',
+      newBadge: '61 s (~1 min) + 0.5 s REPEAT HITS',
+      newSvg: `<svg class="diagram" viewBox="0 0 680 96"><rect x="10" y="16" width="660" height="64" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2.5"/><text x="340" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">1st (cold) read + 3 code checks: ~61 s total · 17.2 MB · $0 cache rewrite</text><text x="340" y="66" text-anchor="middle" font-size="13" fill="#1f2328">Validator or follow-up checks same window? Local NVMe Cache → 0.5 s, 0 MB network!</text></svg>`,
+      newDesc: 'When the agent calls <b>fetch_wait(Ticket #42)</b>, the log is already ready in the sandbox as a compact ≤8k summary. And because the 15 MB slice is saved on the MCP server’s local NVMe SSD, every repeat read takes <b>0.5 s (0 MB network)</b>.',
+      takeaway: '<b>Summary:</b> 1) Async ticket unblocks the agent, 2) Phone-book binary search reads 595× less data, 3) Local NVMe cache makes repeat checks instant.'
+    }
+  ];
+
+  let cur = 0;
+  function renderStep() {
+    const s = steps[cur];
+    document.getElementById('pills').innerHTML = steps.map((st, i) =>
+      `<button class="pill ${i === cur ? 'active' : ''}" onclick="goStep(${i})">${st.pill}</button>`
+    ).join('');
+    document.getElementById('btnPrev').disabled = (cur === 0);
+    document.getElementById('btnNext').disabled = (cur === steps.length - 1);
+    document.getElementById('sTitle').textContent = s.title;
+    document.getElementById('sSub').textContent = s.sub;
+    document.getElementById('oldBadge').textContent = s.oldBadge;
+    document.getElementById('oldSvg').innerHTML = s.oldSvg;
+    document.getElementById('oldDesc').innerHTML = s.oldDesc;
+    document.getElementById('newBadge').textContent = s.newBadge;
+    document.getElementById('newSvg').innerHTML = s.newSvg;
+    document.getElementById('newDesc').innerHTML = s.newDesc;
+    document.getElementById('sTakeaway').innerHTML = s.takeaway;
+  }
+  function goStep(idx) {
+    cur = Math.max(0, Math.min(steps.length - 1, idx));
+    renderStep();
+  }
+  renderStep();
+
+  const a6Info = {
+    s0: '<b>S0 · ORIENT:</b> Read the ticket and build a quick timeline of what happened first (or mark N/A if there are no logs).',
+    s1: '<b>S1 · LIST RIVALS:</b> Write down 2–4 competing causes, ALWAYS including "by-design / not a bug" so alarming logs do not fool the agent.',
+    s2: '<b>S2 · PICK BEST SEPARATOR:</b> Mix log and code search freely to ask the single question that best splits your top two causes—without double-counting 5 warnings from the same noisy log.',
+    d1: '<b>STOP CHECK:</b> Ready for verification only when one cause wins, rivals are ruled out, and code site + intent + introducing change are checked.',
+    s1b: '<b>S1b · MULTI-CAUSE:</b> If every single cause is contradicted, combine two causes (Cause A + Cause B) and re-check.',
+    s2b: '<b>HONEST GAP:</b> If decisive logs are missing, stop honestly at Medium/Low and name the exact missing log.',
+    s3: '<b>S3 · CODE CHECK ($0):</b> Deterministic server code verifies every quoted log/code line and replay cutoff.',
+    s4: '<b>S4 · 1 FRESH VALIDATOR:</b> A fresh agent (≤10 calls) tries to break the winner with 4 checks: healthy run, removal, timing, intent + arguing for the #2 rival.',
+    s4b: '<b>S4b · 1-HOP PATCH:</b> Fix only a factual mistake once—never loop for 30 minutes over an opinion dispute.',
+    s5: '<b>S5 · PUBLISH:</b> Server computes confidence from verified gates and renders the report directly (no Writer LLM).'
+  };
+  function explainA6(k) { document.getElementById('a6Detail').innerHTML = a6Info[k]; }
+</script>
+</body>
+</html>
