@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rca-a6-hybrid.local/schema/ledger.schema.json",
+  "title": "RCA A6 Hybrid Incident Ledger",
+  "description": "Canonical persistent state for one RCA incident, enforced by the MCP server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "incident_id",
+    "state",
+    "hypotheses",
+    "probes",
+    "findings",
+    "obligations",
+    "timeline",
+    "counterfactuals",
+    "checks",
+    "gaps",
+    "confidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "incident_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ledger_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "state": {
+      "enum": [
+        "OPEN",
+        "INVESTIGATING",
+        "PROPOSED",
+        "VERIFYING",
+        "CORRECTING",
+        "PUBLISHABLE",
+        "PUBLISHED",
+        "FOLLOWUP"
+      ]
+    },
+    "replay_cutoff": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation": { "type": "string" },
+        "actual_result": { "type": "string" },
+        "expected_result": { "type": "string" },
+        "reporter": { "type": "string" },
+        "host": { "type": ["string", "null"] },
+        "build": { "type": ["string", "null"] },
+        "commit": { "type": ["string", "null"] },
+        "symptoms": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "timeline_status": {
+      "enum": ["populated", "partial", "not_applicable_no_logs"]
+    },
+    "hypotheses": {
+      "type": "array",
+      "minItems": 2,
+      "contains": {
+        "type": "object",
+        "properties": {
+          "kind": { "enum": ["by_design", "environment", "config"] }
+        },
+        "required": ["kind"]
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statement", "kind", "prior"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^H[0-9]+$" },
+          "statement": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["defect", "by_design", "environment", "config", "conjunctive"] },
+          "prior": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+          "initiating_condition": { "type": "string" },
+          "mechanism_summary": { "type": "string" },
+          "refuting_prediction": { "type": "string" },
+          "conjunctive_of": {
+            "type": "array",
+            "description": "Component hypothesis IDs combined into a multi-cause conjunctive explanation.",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^H[0-9]+$" }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "kind": { "const": "conjunctive" } },
+              "required": ["kind"]
+            },
+            "then": {
+              "required": ["conjunctive_of"]
+            }
+          }
+        ]
+      }
+    },
+    "behaviour_model": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "component", "code_ref", "trigger_conditions", "intended"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^B[0-9]+$" },
+          "component": { "type": "string", "minLength": 1 },
+          "code_ref": { "type": "string", "minLength": 1 },
+          "commit": { "type": ["string", "null"] },
+          "trigger_conditions": { "type": "string", "minLength": 1 },
+          "side_effects": { "type": "string" },
+          "emitted_signals": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "intended": { "enum": ["yes", "no", "unclear"] }
+        }
+      }
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "capability", "question", "predictions", "strength", "cluster_id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^P_[a-z0-9_]+$" },
+          "capability": {
+            "enum": [
+              "log_indexed",
+              "log_raw_seek",
+              "code_bundle",
+              "trace_to_code",
+              "code_history",
+              "compare_window",
+              "batch_calls",
+              "sandbox_client",
+              "workitem_context"
+            ]
+          },
+          "question": { "type": "string", "minLength": 1 },
+          "predictions": {
+            "type": "object",
+            "propertyNames": { "pattern": "^H[0-9]+$" },
+            "additionalProperties": { "enum": ["yes", "no", "unsure"] }
+          },
+          "strength": { "enum": ["strong", "weak"] },
+          "cluster_id": {
+            "type": "string",
+            "pattern": "^CL_[a-z0-9_]+$",
+            "description": "Shared correlation cluster for probes/findings from the same underlying event or emission loop."
+          },
+          "requires": {
+            "type": "array",
+            "description": "Prerequisite probe IDs evaluated jointly under 2-step lookahead.",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^P_[a-z0-9_]+$" }
+          },
+          "code_ref": { "type": ["string", "null"] },
+          "cost_calls": { "type": "number", "exclusiveMinimum": 0 },
+          "satisfies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["code_site", "intent", "attribution"] }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "probe_id",
+          "cluster_id",
+          "outcome",
+          "literal",
+          "call_id",
+          "evidence_class",
+          "tag"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F[0-9]+$" },
+          "probe_id": { "type": "string", "pattern": "^P_[a-z0-9_]+$" },
+          "cluster_id": { "type": "string", "pattern": "^CL_[a-z0-9_]+$" },
+          "outcome": { "enum": ["yes", "no", "coverage_gap"] },
+          "literal": { "type": "string", "minLength": 1 },
+          "call_id": { "type": "string", "minLength": 1 },
+          "evidence_class": { "enum": ["reported", "code_behaviour", "incident_observed"] },
+          "tag": { "enum": ["OBSERVED", "INFERRED"] },
+          "timestamp": { "type": ["string", "null"], "format": "date-time" },
+          "coverage_notes": { "type": ["string", "null"] },
+          "verified": { "type": ["boolean", "null"] },
+          "dispute": { "type": "boolean" },
+          "cutoff_violation": { "type": "boolean" }
+        }
+      }
+    },
+    "obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code_site", "intent", "attribution"],
+      "properties": {
+        "code_site": { "$ref": "#/$defs/obligation_state" },
+        "intent": { "$ref": "#/$defs/obligation_state" },
+        "attribution": { "$ref": "#/$defs/obligation_state" }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "Chronological incident events; code_behaviour is strictly disallowed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "t", "source", "event", "evidence_class"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^T[0-9]+$" },
+          "t": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 },
+          "event": { "type": "string", "minLength": 1 },
+          "evidence_class": {
+            "enum": ["reported", "incident_observed"],
+            "description": "Strictly disallows code_behaviour: only reported or incident_observed events may appear on the timeline."
+          },
+          "anomaly": { "type": "boolean" },
+          "onset": { "type": "boolean" },
+          "certainty": { "enum": ["exact", "approx", "relative"] },
+          "clock_note": { "type": ["string", "null"] },
+          "host": { "type": ["string", "null"] },
+          "build": { "type": ["string", "null"] },
+          "finding_id": { "type": ["string", "null"], "pattern": "^F[0-9]+$" }
+        }
+      }
+    },
+    "counterfactuals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exposure", "removal", "timing", "intent"],
+      "properties": {
+        "exposure": { "$ref": "#/$defs/counterfactual_entry" },
+        "removal": { "$ref": "#/$defs/counterfactual_entry" },
+        "timing": { "$ref": "#/$defs/counterfactual_entry" },
+        "intent": { "$ref": "#/$defs/counterfactual_entry" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "kind", "verdict"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^C[0-9]+$" },
+          "target": { "type": "string", "minLength": 1 },
+          "kind": {
+            "enum": [
+              "literal",
+              "cutoff",
+              "timeline_class",
+              "counterfactual",
+              "steelman",
+              "obligation"
+            ]
+          },
+          "verdict": {
+            "enum": [
+              "VERIFIED",
+              "FACTUAL_ERROR",
+              "INTERPRETATION_DISPUTE",
+              "UNVERIFIABLE"
+            ]
+          },
+          "literal": { "type": ["string", "null"] },
+          "call_id": { "type": ["string", "null"] },
+          "rationale": { "type": "string" }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "description", "what_would_resolve"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^G[0-9]+$" },
+          "kind": {
+            "enum": [
+              "coverage_gap",
+              "missing_baseline",
+              "missing_build_attribution",
+              "unverified_link",
+              "unresolved_rival",
+              "disputed_interpretation"
+            ]
+          },
+          "description": { "type": "string", "minLength": 1 },
+          "impact": { "type": "string" },
+          "what_would_resolve": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "root_cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "defect",
+            "by_design",
+            "environment",
+            "config",
+            "conjunctive",
+            "insufficient_evidence"
+          ]
+        },
+        "leading_hypothesis_id": { "type": ["string", "null"], "pattern": "^H[0-9]+$" },
+        "one_line": { "type": "string" },
+        "mechanism": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "text", "tag", "finding_ids"],
+            "properties": {
+              "step": { "type": "integer", "minimum": 1 },
+              "text": { "type": "string", "minLength": 1 },
+              "tag": { "enum": ["OBSERVED", "INFERRED"] },
+              "finding_ids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^F[0-9]+$" }
+              }
+            }
+          }
+        },
+        "symptoms_mapped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["symptom", "status"],
+            "properties": {
+              "symptom": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["explained", "partial", "unexplained"] },
+              "timeline_id": { "type": ["string", "null"], "pattern": "^T[0-9]+$" },
+              "finding_ids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^F[0-9]+$" }
+              }
+            }
+          }
+        },
+        "intent_summary": { "type": "string" },
+        "attribution": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "summary": { "type": "string" },
+            "introducing_change": { "type": ["string", "null"] },
+            "reached_before_onset": { "enum": ["yes", "no", "unknown", "not_applicable"] },
+            "finding_ids": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^F[0-9]+$" }
+            }
+          }
+        },
+        "ruled_out_rivals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hypothesis_id", "statement", "contradicted_by_finding_ids"],
+            "properties": {
+              "hypothesis_id": { "type": "string", "pattern": "^H[0-9]+$" },
+              "statement": { "type": "string", "minLength": 1 },
+              "contradicted_by_finding_ids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^F[0-9]+$" }
+              },
+              "residual_gap": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["band", "caps", "computed_by"],
+      "properties": {
+        "band": { "enum": ["High", "Medium", "Low"] },
+        "posterior": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "caps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "high_requirements_met": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stop_status_stop": { "type": "boolean" },
+            "verifier_verified": { "type": "boolean" },
+            "runtime_evidence_on_chain": { "type": "boolean" },
+            "obligations_met": { "type": "boolean" },
+            "zero_cutoff_violations": { "type": "boolean" }
+          }
+        },
+        "computed_by": { "const": "server" }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "calls_used": { "type": "integer", "minimum": 0 },
+        "non_progress_calls": { "type": "integer", "minimum": 0 },
+        "reset_count": { "type": "integer", "minimum": 0 },
+        "stop_status": {
+          "enum": [
+            "continue",
+            "stop",
+            "voi_stop",
+            "stagnation_stop",
+            "insufficient",
+            "guard_stop"
+          ]
+        },
+        "stop_reason": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "obligation_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "finding_ids"],
+      "properties": {
+        "status": { "enum": ["met", "unmet", "not_applicable"] },
+        "finding_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^F[0-9]+$" }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "counterfactual_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["pending", "pass", "refuted", "incomplete", "unverifiable", "not_applicable"]
+        },
+        "summary": { "type": "string" },
+        "finding_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^F[0-9]+$" }
+        },
+        "call_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

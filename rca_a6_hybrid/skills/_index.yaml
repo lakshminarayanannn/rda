@@ -1,0 +1,103 @@
+# RCA A6 Hybrid — Tier-1 Skills Routing Catalog
+# Exact-key match first (obligation, capability, trigger token), semantic fallback second.
+# Active simultaneous skill cap is configured in config/active.yaml (skills.max_active: 3).
+
+version: 2
+matching_order:
+  - exact_key
+  - capability
+  - semantic_fallback
+
+skills:
+  - name: by-design-intent
+    category: technique
+    path: skills/techniques/by-design-intent/SKILL.md
+    exact_keys:
+      - intent
+      - by_design
+      - H0
+      - retry_exhausted
+      - fallback
+      - expected_warning
+    capabilities:
+      - code_bundle
+      - trace_to_code
+      - log_indexed
+    obligations:
+      - intent
+    trigger: "Alarming logs, retries, warnings, or before classifying any behavior as a defect."
+    scope: "Checks code guards, fallbacks, log levels, comments, tests, docs, and user-visible completion or deadline outcome at the pinned commit."
+    output: "behaviour_model intent assessment (yes|no|unclear) plus verified code_behaviour and incident_observed findings satisfying the intent obligation."
+
+  - name: attribution
+    category: technique
+    path: skills/techniques/attribution/SKILL.md
+    exact_keys:
+      - attribution
+      - regression
+      - commit
+      - deploy
+      - build_exposure
+      - config_change
+    capabilities:
+      - code_history
+      - code_bundle
+    obligations:
+      - attribution
+    trigger: "Whenever attributing a behavior to a commit, PR, build, or config change, or verifying that nothing changed before onset."
+    scope: "Separates mechanism diagnosis from introducing change; proves path touch, deployed build/config presence on the affected host, and pre-onset timing within replay_cutoff."
+    output: "Verified attribution findings (or explicit unknown-build / long-standing gap) satisfying the attribution obligation."
+
+  - name: compare-healthy-run
+    category: technique
+    path: skills/techniques/compare-healthy-run/SKILL.md
+    exact_keys:
+      - compare_window
+      - exposure
+      - removal
+      - healthy_baseline
+      - counterfactual
+    capabilities:
+      - compare_window
+      - batch_calls
+      - log_indexed
+    obligations: []
+    trigger: "Testing counterfactual Exposure or Removal against a healthy pre-onset window, peer host, or previous build."
+    scope: "Selects comparable unconfounded baseline, aligns clocks and workload, runs matched probes, and records distinct-cluster findings or an explicit missing-baseline gap."
+    output: "Counterfactual exposure/removal findings with independent cluster_id or UNVERIFIABLE missing-baseline gap."
+
+  - name: map-log-to-code
+    category: technique
+    path: skills/techniques/map-log-to-code/SKILL.md
+    exact_keys:
+      - trace_to_code
+      - code_site
+      - symbol_bundle
+      - unsure_prediction
+      - stack_frame
+    capabilities:
+      - trace_to_code
+      - code_bundle
+    obligations:
+      - code_site
+    trigger: "Mapping an error string, log template, stack frame, dump frame, or UI message to source code, or resolving an UNSURE probe prediction."
+    scope: "Locates emitting symbol at pinned commit, inspects 1-hop callers/callees/blame serially, records behaviour_model entries, and derives follow-on probes and 2-step prerequisites."
+    output: "behaviour_model entries, code_site findings, and refined discriminating probes with optional requires prerequisites."
+
+  - name: timeline-refine
+    category: technique
+    path: skills/techniques/timeline-refine/SKILL.md
+    exact_keys:
+      - timeline
+      - onset
+      - clock_skew
+      - log_raw_seek
+      - coverage_gap
+    capabilities:
+      - log_indexed
+      - log_raw_seek
+      - sandbox_client
+    obligations: []
+    trigger: "Establishing observed onset, ordering cause before effect, reconciling clock skew across sources, or bounding raw-log fetches."
+    scope: "Extracts incident_observed events from indexed logs, bounded seekable raw logs, or sandbox joins while excluding code_behaviour from the timeline and separating coverage gaps from absent events."
+    output: "Ordered incident_observed timeline entries with onset marked, clock notes, and explicit coverage gaps if retrieval is incomplete."

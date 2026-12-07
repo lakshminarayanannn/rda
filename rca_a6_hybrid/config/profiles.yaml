@@ -1,0 +1,39 @@
+# RCA A6 Hybrid — Execution Profiles
+# One core algorithm; profiles select policy options without forking role prose.
+
+default:
+  description: "Production Pure A6 hybrid: single investigator with 2-step prereq lookahead, cluster-capped scoring, progress-gated C* reset, and one fresh adversarial verifier."
+  policies:
+    rank: eig_per_cost_2step_cluster_capped
+    stop: verified_evidence_with_obligations
+    confidence: rules_v2
+    continuation: progress_gated_cstar_reset
+  verifier: single_fresh_adversarial
+  max_factual_patch_rounds: 1
+  report: deterministic_template
+
+high_stakes:
+  inherits: default
+  description: "Escalation profile for sev-0 incidents, contested defect vs by-design disputes, or diagnoses gating automated fixes."
+  overrides:
+    stop:
+      posterior: 0.95
+  verifier: single_fresh_adversarial_strict
+  require_healthy_comparison_when_available: true
+
+followup:
+  inherits: default
+  description: "Fast path for follow-up questions against an existing verified ledger; reopens only contradicted or out-of-scope hops."
+  policies:
+    stop: answer_from_ledger
+    reopen: scoped_single_hop
+  budget_key: guardrails.followup_max_calls
+
+beam2_experimental:
+  inherits: default
+  status: experimental_non_default
+  description: "Controlled lab ablation running 2-beam hypothesis branching."
+  search:
+    strategy: beam
+    beam_width: 2
+  pareto_note: "A6 default strictly Pareto-dominates beam2_experimental on quality, cost, and wall time: maintaining explicit rivals + H0 by-design + S1b residual multi-cause expansion inside one investigator matches or exceeds coverage without 2x cold prefix writes, stale-belief drift, or beam merge overhead. Keep non-default for lab ablations only."
