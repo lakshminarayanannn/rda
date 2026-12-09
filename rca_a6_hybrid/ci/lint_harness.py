@@ -170,7 +170,19 @@ def main() -> int:
     patch_rounds = cfg.get("guardrails.max_factual_patch_rounds")
     if not isinstance(patch_rounds, (int, float)) or patch_rounds > 1:
         errors.append(
-            f"config/active.yaml: guardrails.max_factual_patch_rounds={patch_rounds} must be <= 1 (no rework loops!)"
+            f"config/active.yaml: guardrails.max_factual_patch_rounds={patch_rounds} must be <= 1"
+        )
+
+    debate_rounds = cfg.get("guardrails.max_interpretation_debate_rounds")
+    if not isinstance(debate_rounds, (int, float)) or debate_rounds != 0:
+        errors.append(
+            f"config/active.yaml: guardrails.max_interpretation_debate_rounds={debate_rounds} must be 0 (zero debate loops!)"
+        )
+
+    remed_rounds = cfg.get("guardrails.max_open_hop_remediation_rounds")
+    if not isinstance(remed_rounds, (int, float)) or not (1 <= remed_rounds <= 2):
+        errors.append(
+            f"config/active.yaml: guardrails.max_open_hop_remediation_rounds={remed_rounds} must be in [1, 2]"
         )
 
     gamma = cfg.get("scoring.cluster_decay_gamma")

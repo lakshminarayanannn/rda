@@ -1,7 +1,7 @@
-# RCA A6 Hybrid — Single Source of Truth for All Numeric Knobs
+# RCA A6.1 Hybrid — Single Source of Truth for All Numeric Knobs
 # Every {{section.key}} placeholder across all Markdown docs resolves from this file.
 
-version: 2
+version: 3
 
 scoring:
   likelihood_ratio:
@@ -10,11 +10,13 @@ scoring:
   cluster_decay_gamma: 0.25
   unsure_likelihood: 0.5
   disputed_counts_as: weak
+  unknown_prior: 0.10
 
 stop:
   posterior: 0.93
   voi_min_posterior: 0.80
   voi_epsilon_nats_per_call: 0.005
+  max_unknown_mass: 0.05
   min_code_findings: 2
   require_refuter_attempt: true
   obligations:
@@ -53,13 +55,22 @@ context_reset:
   max_context_tokens_safety: 450000
 
 guardrails:
+  # Note: Track LLM turns and raw MCP tool calls separately on atomic tools
+  # (shadow runs executed 285-340 tool calls across ~130-170 LLM turns).
   investigator_stagnation_nudge_calls: 8
   investigator_stagnation_stop_calls: 15
   duplicate_probe_limit: 3
   investigator_runaway_guard_calls: 250
+  investigator_runaway_guard_tool_calls: 500
   verifier_max_calls: 10
+  verifier_max_tool_calls_atomic: 30
   factual_patch_max_calls: 6
   max_factual_patch_rounds: 1
+  max_interpretation_debate_rounds: 0
+  max_open_hop_remediation_rounds: 2
+  remediation_round_max_calls: 20
+  delta_verify_max_calls: 6
+  full_reverify_max_calls: 10
   followup_max_calls: 12
 
 batch:

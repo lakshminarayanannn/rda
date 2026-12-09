@@ -82,9 +82,9 @@
         "additionalProperties": false,
         "required": ["id", "statement", "kind", "prior"],
         "properties": {
-          "id": { "type": "string", "pattern": "^H[0-9]+$" },
+          "id": { "type": "string", "pattern": "^(H[0-9]+(_and_H[0-9]+)*|H_UNKNOWN|H_cand_[a-z0-9_]+)$" },
           "statement": { "type": "string", "minLength": 1 },
-          "kind": { "enum": ["defect", "by_design", "environment", "config", "conjunctive"] },
+          "kind": { "enum": ["defect", "by_design", "environment", "config", "conjunctive", "unknown"] },
           "prior": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
           "initiating_condition": { "type": "string" },
           "mechanism_summary": { "type": "string" },
@@ -155,7 +155,7 @@
           "question": { "type": "string", "minLength": 1 },
           "predictions": {
             "type": "object",
-            "propertyNames": { "pattern": "^H[0-9]+$" },
+            "propertyNames": { "pattern": "^(H[0-9]+(_and_H[0-9]+)*|H_UNKNOWN|H_cand_[a-z0-9_]+)$" },
             "additionalProperties": { "enum": ["yes", "no", "unsure"] }
           },
           "strength": { "enum": ["strong", "weak"] },
@@ -175,7 +175,7 @@
           "satisfies": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["code_site", "intent", "attribution"] }
+            "items": { "enum": ["code_site", "intent", "attribution", "input_provenance"] }
           }
         }
       }
@@ -219,7 +219,63 @@
       "properties": {
         "code_site": { "$ref": "#/$defs/obligation_state" },
         "intent": { "$ref": "#/$defs/obligation_state" },
-        "attribution": { "$ref": "#/$defs/obligation_state" }
+        "attribution": { "$ref": "#/$defs/obligation_state" },
+        "input_provenance": { "$ref": "#/$defs/obligation_state" }
+      }
+    },
+    "value_facts": {
+      "type": "array",
+      "description": "Observed request/state values compared against their configured source; mismatches trigger conditional input_provenance.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "observed", "configured", "finding_id"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "observed": { "type": "string" },
+          "configured": { "type": ["string", "null"] },
+          "finding_id": { "type": "string", "pattern": "^F[0-9]+$" }
+        }
+      }
+    },
+    "technical_anchors": {
+      "type": "object",
+      "description": "Non-truncatable Key Facts always printed in rendered reports regardless of hypothesis predictions or confidence band.",
+      "additionalProperties": false,
+      "properties": {
+        "fault_offset": { "type": ["string", "null"] },
+        "exception_site": { "type": ["string", "null"] },
+        "pinned_sites": { "type": "array", "items": { "type": "string" } },
+        "revisions": { "type": "object", "additionalProperties": { "type": "string" } },
+        "build_window": {
+          "type": ["array", "null"],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "string" }
+        },
+        "last_write_site": { "type": ["string", "null"] }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "description": "Version-bound verification record tied to verified_leader_id and verified_chain_hash.",
+      "additionalProperties": false,
+      "properties": {
+        "verified_leader_id": { "type": "string" },
+        "verified_chain_hash": { "type": "string" },
+        "overall_verdict": {
+          "enum": ["VERIFIED", "FACTUAL_ERROR", "OPEN_CAUSAL_HOP", "INTERPRETATION_DISPUTE", "UNVERIFIABLE"]
+        },
+        "remediation_probes": { "type": "array", "items": { "type": "string" } },
+        "repair_rounds_used": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "fix_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["firm", "tentative", "none"] },
+        "reason": { "type": "string" }
       }
     },
     "timeline": {
@@ -281,7 +337,12 @@
           "verdict": {
             "enum": [
               "VERIFIED",
+              "SUPPORTED",
+              "CONTRADICTED",
+              "OPEN",
+              "OPEN_CAUSAL_HOP",
               "FACTUAL_ERROR",
+              "DISPUTED",
               "INTERPRETATION_DISPUTE",
               "UNVERIFIABLE"
             ]
@@ -302,6 +363,9 @@
           "id": { "type": "string", "pattern": "^G[0-9]+$" },
           "kind": {
             "enum": [
+              "evidence_request",
+              "access_request",
+              "note",
               "coverage_gap",
               "missing_baseline",
               "missing_build_attribution",
