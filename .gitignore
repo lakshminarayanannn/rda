@@ -4,3 +4,12 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 *.egg-info/
+
+# OSS Parallel Lab downloaded datasets & cloned repos
+oss_parallel_lab/repos/
+oss_parallel_lab/distdebug-bench/
+oss_parallel_lab/rcaeval_blind_01/
+oss_parallel_lab/live_sessions/
+*.parquet
+*.duckdb
+*.log

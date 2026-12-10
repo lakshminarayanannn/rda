@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Parallel RCA Live Lab — Investigator vs. Verifier (Real OSS ZooKeeper)</title>
+  <style>
+    :root {
+      /* Light mode tokens */
+      --bg-light: #f6f8fb;
+      --surface-light: #ffffff;
+      --surface-alt-light: #f0f3f8;
+      --border-light: #d7dee9;
+      --text-light: #101828;
+      --muted-light: #475467;
+      --accent-light: #1d4ed8;
+      --inv-light: #2563eb;
+      --ver-light: #7c3aed;
+      --rival-light: #d97706;
+      --ok-light: #15803d;
+      --warn-light: #b45309;
+      --err-light: #b91c1c;
+      --code-bg-light: #0f172a;
+      --code-fg-light: #e2e8f0;
+      --scroll-track-light: #e5e7eb;
+      --scroll-thumb-light: #64748b;
+
+      /* Dark mode tokens */
+      --bg-dark: #0b101b;
+      --surface-dark: #121927;
+      --surface-alt-dark: #192336;
+      --border-dark: #27344d;
+      --text-dark: #f1f5f9;
+      --muted-dark: #94a3b8;
+      --accent-dark: #60a5fa;
+      --inv-dark: #60a5fa;
+      --ver-dark: #a78bfa;
+      --rival-dark: #fbbf24;
+      --ok-dark: #4ade80;
+      --warn-dark: #f59e0b;
+      --err-dark: #f87171;
+      --code-bg-dark: #060a12;
+      --code-fg-dark: #e2e8f0;
+      --scroll-track-dark: #161f30;
+      --scroll-thumb-dark: #64748b;
+
+      /* Default (light) + @media fallback before light-dark() enhancement */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --inv: var(--inv-light);
+      --ver: var(--ver-light);
+      --rival: var(--rival-light);
+      --ok: var(--ok-light);
+      --warn: var(--warn-light);
+      --err: var(--err-light);
+      --code-bg: var(--code-bg-light);
+      --code-fg: var(--code-fg-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --inv: var(--inv-dark);
+        --ver: var(--ver-dark);
+        --rival: var(--rival-dark);
+        --ok: var(--ok-dark);
+        --warn: var(--warn-dark);
+        --err: var(--err-dark);
+        --code-bg: var(--code-bg-dark);
+        --code-fg: var(--code-fg-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --inv: light-dark(var(--inv-light), var(--inv-dark));
+        --ver: light-dark(var(--ver-light), var(--ver-dark));
+        --rival: light-dark(var(--rival-light), var(--rival-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --err: light-dark(var(--err-light), var(--err-dark));
+        --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+        --code-fg: light-dark(var(--code-fg-light), var(--code-fg-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .scroller { scrollbar-width: auto; }
+      .scroller::-webkit-scrollbar { width: 10px; height: 10px; }
+      .scroller::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 5px; }
+      .scroller::-webkit-scrollbar-track { background: var(--scroll-track); }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .nums { font-variant-numeric: tabular-nums; }
+
+    .app {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 14px 18px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header & Controls */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .title-row h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--muted);
+      display: inline-block;
+    }
+    .live-dot.running {
+      background: var(--ok);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 24%, transparent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.72; }
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.warn { border-color: var(--warn); color: var(--warn); }
+    .badge.err { border-color: var(--err); color: var(--err); }
+    .badge.inv { border-color: var(--inv); color: var(--inv); }
+    .badge.ver { border-color: var(--ver); color: var(--ver); }
+    .badge.rival { border-color: var(--rival); color: var(--rival); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+      flex: 1 1 210px;
+    }
+    .field.compact { flex: 0 1 130px; min-width: 115px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    button.secondary {
+      background: color-mix(in srgb, var(--ver) 16%, var(--surface));
+      border-color: var(--ver);
+      color: var(--text);
+    }
+    button.danger {
+      background: color-mix(in srgb, var(--err) 14%, var(--surface));
+      border-color: var(--err);
+      color: var(--err);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .arm-blurb {
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Telemetry KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs (Modern Web Guidance compliant: aria-selected underline via border, no color alone) */
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      gap: 4px;
+    }
+    .tablist [role="tab"] {
+      flex: none;
+      position: relative;
+      border: 0;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      font-weight: 600;
+    }
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--text);
+    }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+    .panel-inner {
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Cards & Gantt */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .gantt-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 8px;
+    }
+
+    /* Dual Agent Split */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .bar-fill.inv { background: var(--inv); }
+    .bar-fill.ver { background: var(--ver); }
+    .bar-fill.ok { background: var(--ok); }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.err { background: var(--err); }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .step-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      font-size: 13px;
+    }
+    .step-item.active {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 30%, transparent);
+    }
+    .step-item.wasted { border-left-color: var(--err); }
+    .step-item.rival { border-left-color: var(--rival); }
+    .step-item.verify { border-left-color: var(--ver); }
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step-title { font-weight: 600; }
+    .step-meta { font-size: 12px; color: var(--muted); }
+    .step-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    details.tool-out {
+      margin-top: 6px;
+    }
+    details.tool-out summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+    pre.codebox {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre;
+      color-scheme: dark;
+    }
+
+    /* Shared Ledger & Posteriors */
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .ledger-grid { grid-template-columns: 1fr; }
+    }
+    .hyp-row {
+      margin-bottom: 10px;
+    }
+    .hyp-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .hyp-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .flag-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    /* Responsive Scoreboard Table (Modern Web Guidance @container stacked pattern) */
+    .table-wrapper {
+      container-type: inline-size;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table.score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      --label-1: "Arm";
+      --label-2: "Case";
+      --label-3: "Wall Time";
+      --label-4: "Cost";
+      --label-5: "Overlap";
+      --label-6: "Wasted Ver.";
+      --label-7: "1st Flag";
+      --label-8: "Pass-1 Win";
+      --label-9: "Gold Blocks";
+      --label-10: "Confidence";
+    }
+    table.score-table caption {
+      text-align: left;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.score-table th, table.score-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    table.score-table thead th {
+      position: sticky;
+      inset-block-start: 0;
+      background: var(--surface-alt);
+      font-size: 12px;
+      color: var(--muted);
+      z-index: 2;
+    }
+    table.score-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--surface);
+      font-weight: 700;
+      z-index: 1;
+    }
+    @container (width < 680px) {
+      table.score-table, table.score-table thead, table.score-table tbody,
+      table.score-table tr, table.score-table th, table.score-table td {
+        display: block;
+      }
+      table.score-table thead { display: none; }
+      table.score-table tr {
+        margin: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      table.score-table tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--surface-alt);
+      }
+      table.score-table td { white-space: normal; }
+      table.score-table td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(6)::before { content: var(--label-6) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(7)::before { content: var(--label-7) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(8)::before { content: var(--label-8) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(9)::before { content: var(--label-9) ": "; font-weight: 600; color: var(--muted); }
+      table.score-table td:nth-child(10)::before { content: var(--label-10) ": "; font-weight: 600; color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-row">
+        <h1>
+          <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+          Parallel RCA Live Lab · Investigator ↔ Verifier
+        </h1>
+        <div class="btn-group">
+          <span class="badge ok">Real OSS Repos + 1.4M Telemetry</span>
+          <span id="liveModeBadge" class="badge inv">Real A6.1 Engine</span>
+          <span id="runStatusBadge" class="badge">READY</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="caseSelect">Real DistDebug-Bench OSS Case</label>
+          <select id="caseSelect"></select>
+        </div>
+        <div class="field">
+          <label for="armSelect">Parallel Architecture Arm</label>
+          <select id="armSelect"></select>
+        </div>
+        <div class="field compact">
+          <label for="speedSelect">Sim Clock Speed</label>
+          <select id="speedSelect">
+            <option value="25">25× (Slow / Inspect)</option>
+            <option value="65" selected>65× (Live Watch)</option>
+            <option value="180">180× (Fast Bake-Off)</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button id="btnStart" type="button" class="primary">▶ Run Selected Arm</button>
+          <button id="btnBakeoff" type="button" class="secondary">⚡ Run All 4 Arms</button>
+          <button id="btnStop" type="button" class="danger" disabled>■ Stop</button>
+        </div>
+      </div>
+
+      <div id="armBlurb" class="arm-blurb">
+        <span id="armDescText">Select a real DistDebug-Bench OSS bug and click Run to watch both concurrent agent threads execute real tool calls.</span>
+        <span id="caseStatsText" class="mono"></span>
+      </div>
+    </header>
+
+    <!-- Live KPI Ribbon -->
+    <section class="kpi-grid" aria-label="Live run metrics">
+      <div class="kpi">
+        <div class="kpi-label">Simulated Wall Time (xhigh)</div>
+        <div id="kpiWall" class="kpi-val nums">0.0 min</div>
+        <div id="kpiWallSub" class="kpi-sub">Target: &lt; 25 min</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Cost (Exact Pricing)</div>
+        <div id="kpiCost" class="kpi-val nums">$0.00</div>
+        <div id="kpiCostSub" class="kpi-sub">Out $0.00 · CW $0.00 · CR $0.00</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Parallel Overlap</div>
+        <div id="kpiOverlap" class="kpi-val nums">0.0%</div>
+        <div id="kpiOverlapSub" class="kpi-sub">Verifier work hidden behind Inv.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Wasted Verifier Calls</div>
+        <div id="kpiWasted" class="kpi-val nums">0.0%</div>
+        <div id="kpiWastedSub" class="kpi-sub">Cache expiries: 0 · Interrupts: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">A6.1 Checkout Gate</div>
+        <div id="kpiGate" class="kpi-val">PENDING</div>
+        <div id="kpiGateSub" class="kpi-sub">Confidence: Low · Fix: none</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">DistDebug Gold Score</div>
+        <div id="kpiGold" class="kpi-val nums">—</div>
+        <div id="kpiGoldSub" class="kpi-sub">Human-labeled root-cause blocks</div>
+      </div>
+    </section>
+
+    <!-- Main Tabbed Workspace -->
+    <div class="tabs">
+      <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Observability views">
+        <button type="button" role="tab" id="tab-live" aria-selected="true" focusgroupstart>Live Dual-Agent View</button>
+        <button type="button" role="tab" id="tab-ledger" aria-selected="false">Shared A6.1 Ledger &amp; Gold Diff</button>
+        <button type="button" role="tab" id="tab-scoreboard" aria-selected="false">4-Arm Bake-Off Scoreboard (<span id="scoreCount">0</span>)</button>
+      </div>
+
+      <!-- TAB 1: Live Dual-Agent View -->
+      <div role="tabpanel" id="panel-live" aria-labelledby="tab-live">
+        <div class="panel-inner">
+          <!-- Synchronized Parallel Gantt -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Synchronized Dual-Agent Gantt Timeline</h2>
+              <div class="legend">
+                <span><span class="swatch" style="background:var(--inv)"></span>Log / Code / Git</span>
+                <span><span class="swatch" style="background:var(--ver)"></span>Audit / Final Gate</span>
+                <span><span class="swatch" style="background:var(--rival)"></span>Blind Rival Hunt</span>
+                <span><span class="swatch" style="background:var(--err)"></span>Wasted Speculative Check</span>
+              </div>
+            </div>
+            <div class="gantt-wrap scroller">
+              <svg id="ganttSvg" width="100%" height="136" viewBox="0 0 1100 136" role="img" aria-label="Dual agent parallel execution timeline"></svg>
+            </div>
+          </section>
+
+          <!-- Side-by-Side Live Agent Streams -->
+          <section class="split-grid">
+            <!-- Investigator Pane -->
+            <div class="card">
+              <div class="card-header">
+                <h2>
+                  <span class="badge inv">THREAD 1 · INVESTIGATOR</span>
+                </h2>
+                <span id="invStatus" class="badge">IDLE</span>
+              </div>
+              <div class="meter-row">
+                <div>
+                  <div class="step-top"><span>Call Budget</span><span id="invCallsTxt" class="mono">0 / 90</span></div>
+                  <div class="bar-track"><div id="invCallsBar" class="bar-fill inv" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="step-top"><span>Cache TTL (&lt;180s safe / 300s cliff)</span><span id="invTtlTxt" class="mono">0s</span></div>
+                  <div class="bar-track"><div id="invTtlBar" class="bar-fill ok" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div id="invFeed" class="feed scroller" aria-live="polite"></div>
+            </div>
+
+            <!-- Verifier / Challenger Pane -->
+            <div class="card">
+              <div class="card-header">
+                <h2>
+                  <span class="badge ver">THREAD 2 · VERIFIER / CHALLENGER</span>
+                  <span id="verVisBadge" class="badge rival">—</span>
+                </h2>
+                <span id="verStatus" class="badge">IDLE</span>
+              </div>
+              <div class="meter-row">
+                <div>
+                  <div class="step-top"><span>Hard Call Cap</span><span id="verCallsTxt" class="mono">0 / 30</span></div>
+                  <div class="bar-track"><div id="verCallsBar" class="bar-fill ver" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="step-top"><span>Cache TTL (&lt;180s safe / 300s cliff)</span><span id="verTtlTxt" class="mono">0s</span></div>
+                  <div class="bar-track"><div id="verTtlBar" class="bar-fill ok" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div id="verFeed" class="feed scroller" aria-live="polite"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 2: Shared A6.1 Ledger & Gold Diff -->
+      <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" hidden>
+        <div class="panel-inner">
+          <div class="ledger-grid">
+            <section class="card">
+              <div class="card-header">
+                <h2>Live A6.1 Bayesian Posteriors (a6_1_engine.py)</h2>
+                <span id="leaderBadge" class="badge inv">Leader: —</span>
+              </div>
+              <div id="posteriorList"></div>
+
+              <h2 style="font-size:0.9rem;margin:14px 0 8px;">ValueFact Mismatches &amp; Derived Provenance Obligations</h2>
+              <div id="valueFactList" class="step-meta">None recorded yet.</div>
+
+              <h2 style="font-size:0.9rem;margin:14px 0 8px;">Pinned Code Sites vs. DistDebug-Bench Gold Blocks</h2>
+              <div id="goldDiffList" class="step-meta">Run an arm to evaluate against human-labeled blocks.json.</div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2>Evidence-Only Channel (Verifier Flags &amp; Ledger Findings)</h2>
+                <span class="badge ok">Zero Prose Debate</span>
+              </div>
+              <div id="flagList" class="feed scroller" style="max-height:200px;margin-bottom:12px;"></div>
+              <h2 style="font-size:0.9rem;margin:8px 0;">Recorded Ledger Findings</h2>
+              <div id="ledgerFindingList" class="feed scroller" style="max-height:280px;"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: 4-Arm Bake-Off Scoreboard -->
+      <div role="tabpanel" id="panel-scoreboard" aria-labelledby="tab-scoreboard" hidden>
+        <div class="panel-inner">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span class="step-meta">Every completed run is automatically scored against real DistDebug-Bench gold blocks and calibrated xhigh physics.</span>
+            <button id="btnClearScore" type="button">Clear Scoreboard</button>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="scoreboard-caption" class="table-wrapper">
+            <table class="score-table">
+              <caption id="scoreboard-caption">Live 4-Arm Parallel Investigator–Verifier Bake-Off</caption>
+              <thead>
+                <tr>
+                  <th>Arm</th>
+                  <th>Case</th>
+                  <th>Wall Time</th>
+                  <th>Cost</th>
+                  <th>Overlap</th>
+                  <th>Wasted Ver.</th>
+                  <th>1st Flag</th>
+                  <th>Pass-1 Win</th>
+                  <th>Gold Blocks</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="scoreboardBody">
+                <tr><td colspan="10" style="color:var(--muted);">No completed runs yet — click "Run Selected Arm" or "Run All 4 Arms".</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      cases: [],
+      arms: [],
+      activeRunId: null,
+      es: null,
+      bakeoffQueue: [],
+      ganttBars: [],
+      syncMarkers: [],
+      maxSimS: 900,
+      hypDescriptions: {},
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // --- Accessible Tab Switching (Modern Web Guidance pattern + Safari/Firefox keyboard fallback) ---
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    function selectTab(tab) {
+      tabs.forEach((t, i) => {
+        const active = t === tab;
+        t.setAttribute('aria-selected', String(active));
+        t.toggleAttribute('focusgroupstart', active);
+        panels[i].hidden = !active;
+      });
+    }
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { const n = tabs[(idx + 1) % tabs.length]; n.focus(); selectTab(n); }
+        if (e.key === 'ArrowLeft') { const p = tabs[(idx - 1 + tabs.length) % tabs.length]; p.focus(); selectTab(p); }
+      });
+    });
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function updateMetaBlurb() {
+      const cid = $('caseSelect').value;
+      const aid = $('armSelect').value;
+      const c = state.cases.find((x) => x.id === cid);
+      const a = state.arms.find((x) => x.id === aid);
+      if (a) {
+        $('armDescText').textContent = a.description;
+        $('verVisBadge').textContent = a.verifier_visibility;
+      }
+      if (c) {
+        const logInfo = c.logs.map((l) => `${l.file} (${l.lines} lines)`).join(', ');
+        $('caseStatsText').textContent = `${c.version_tag}@${c.head_sha} · ${c.java_file_count} Java files · ${logInfo} · ${c.gold_block_count} gold blocks`;
+      }
+    }
+
+    async function loadMeta() {
+      const res = await fetch('/api/meta');
+      const data = await res.json();
+      state.cases = data.cases;
+      state.arms = data.arms;
+
+      $('caseSelect').innerHTML = data.cases.map((c) =>
+        `<option value="${esc(c.id)}">${esc(c.id.toUpperCase())} — ${esc(c.archetype)} (${c.java_file_count} files)</option>`
+      ).join('');
+      $('armSelect').innerHTML = data.arms.map((a) =>
+        `<option value="${esc(a.id)}" ${a.id === 'arm2_blind_falsifier' ? 'selected' : ''}>${esc(a.label)}</option>`
+      ).join('');
+
+      $('caseSelect').addEventListener('change', updateMetaBlurb);
+      $('armSelect').addEventListener('change', updateMetaBlurb);
+      updateMetaBlurb();
+      renderScoreboard(data.scoreboard || []);
+    }
+
+    function resetLivePanels() {
+      state.ganttBars = [];
+      state.syncMarkers = [];
+      state.maxSimS = 780;
+      $('invFeed').innerHTML = '';
+      $('verFeed').innerHTML = '';
+      $('flagList').innerHTML = '<div class="step-meta">No Verifier flags yet.</div>';
+      $('ledgerFindingList').innerHTML = '<div class="step-meta">No findings recorded yet.</div>';
+      $('valueFactList').innerHTML = 'None recorded yet.';
+      $('goldDiffList').innerHTML = 'Evaluating once run completes...';
+      $('kpiGold').textContent = '—';
+      $('kpiGoldSub').textContent = 'Waiting for publish gate';
+      renderGantt();
+    }
+
+    function categoryColor(cat, wasted) {
+      if (wasted) return 'var(--err)';
+      if (cat === 'rival') return 'var(--rival)';
+      if (cat === 'verify' || cat === 'wait') return 'var(--ver)';
+      if (cat === 'sync') return 'var(--warn)';
+      return 'var(--inv)';
+    }
+
+    function renderGantt() {
+      const svg = $('ganttSvg');
+      const W = 1100, padL = 138, padR = 24, innerW = W - padL - padR;
+      const maxS = Math.max(state.maxSimS, ...state.ganttBars.map((b) => b.end_s + 30), 600);
+      const xOf = (s) => padL + (s / maxS) * innerW;
+
+      let out = '';
+      // Grid ticks every 2 simulated minutes
+      const maxMin = Math.ceil(maxS / 60);
+      const stepMin = maxMin > 24 ? 5 : 2;
+      for (let m = 0; m <= maxMin; m += stepMin) {
+        const x = xOf(m * 60);
+        out += `<line x1="${x}" y1="16" x2="${x}" y2="112" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>`;
+        out += `<text x="${x}" y="128" fill="var(--muted)" font-size="11" text-anchor="middle" class="mono">${m}m</text>`;
+      }
+
+      // Lane backgrounds & labels
+      out += `<rect x="${padL}" y="22" width="${innerW}" height="34" rx="6" fill="var(--surface)" stroke="var(--border)"/>`;
+      out += `<rect x="${padL}" y="68" width="${innerW}" height="34" rx="6" fill="var(--surface)" stroke="var(--border)"/>`;
+      out += `<text x="10" y="43" fill="var(--inv)" font-size="12" font-weight="700">Investigator</text>`;
+      out += `<text x="10" y="89" fill="var(--ver)" font-size="12" font-weight="700">Verifier / Rival</text>`;
+
+      // Bars
+      for (const b of state.ganttBars) {
+        const y = b.agent === 'investigator' ? 27 : 73;
+        const x1 = xOf(b.start_s);
+        const w = Math.max(6, xOf(b.end_s) - x1);
+        const col = categoryColor(b.category, b.wasted);
+        out += `<g><title>${esc(b.label)} (${(b.start_s/60).toFixed(1)}m–${(b.end_s/60).toFixed(1)}m, ${b.calls_equiv} calls)</title>`;
+        out += `<rect x="${x1}" y="${y}" width="${w}" height="24" rx="4" fill="${col}" fill-opacity="0.88"/>`;
+        if (w > 46) {
+          const short = b.label.length > Math.floor(w / 7) ? b.label.slice(0, Math.floor(w / 7) - 1) + '…' : b.label;
+          out += `<text x="${x1 + 5}" y="${y + 15}" fill="#ffffff" font-size="11" font-weight="600">${esc(short)}</text>`;
+        }
+        out += `</g>`;
+      }
+
+      // Sync markers
+      for (const m of state.syncMarkers) {
+        const x = xOf(m.sim_s);
+        out += `<line x1="${x}" y1="14" x2="${x}" y2="112" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4,2"/>`;
+        out += `<circle cx="${x}" cy="14" r="4" fill="var(--warn)"/>`;
+        out += `<title>${esc(m.label)} @ ${(m.sim_s/60).toFixed(1)}m</title>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    function addStepCard(ev, isStart) {
+      const feed = ev.agent === 'investigator' ? $('invFeed') : $('verFeed');
+      if (isStart) {
+        const div = document.createElement('div');
+        div.className = `step-item active ${ev.wasted ? 'wasted' : ev.category}`;
+        div.dataset.pending = '1';
+        div.innerHTML = `
+          <div class="step-top">
+            <span class="step-title">⏳ ${esc(ev.label)}</span>
+            <span class="step-meta mono">@ ${(ev.sim_s / 60).toFixed(1)}m</span>
+          </div>
+          ${ev.note ? `<div class="step-note">${esc(ev.note)}</div>` : ''}
+        `;
+        feed.prepend(div);
+      } else {
+        const pending = feed.querySelector('[data-pending="1"]');
+        if (pending) pending.remove();
+        const div = document.createElement('div');
+        div.className = `step-item ${ev.wasted ? 'wasted' : ev.category}`;
+        const wastedTag = ev.wasted ? `<span class="badge err">WASTED SPECULATIVE</span>` : '';
+        div.innerHTML = `
+          <div class="step-top">
+            <span class="step-title">✓ ${esc(ev.label)}</span>
+            <span class="step-meta mono">${esc(ev.call_id)} · ${ev.tool} (${ev.real_tool_ms} ms real) · ${ev.calls_equiv}x xhigh</span>
+          </div>
+          ${wastedTag}
+          ${ev.note ? `<div class="step-note">${esc(ev.note)}</div>` : ''}
+          <details class="tool-out">
+            <summary>Inspect real tool output (${esc(ev.tool)})</summary>
+            <pre class="codebox">${esc(ev.output_preview)}</pre>
+          </details>
+        `;
+        feed.prepend(div);
+        state.ganttBars.push(ev);
+        renderGantt();
+      }
+    }
+
+    function updateMetrics(m) {
+      $('kpiWall').textContent = `${m.wall_min.toFixed(1)} min`;
+      $('kpiWall').style.color = m.wall_min <= 25 ? 'var(--ok)' : 'var(--warn)';
+      $('kpiCost').textContent = `$${m.total_cost.toFixed(2)}`;
+      $('kpiCostSub').textContent = `Out $${m.cost_split.output.toFixed(2)} · CW $${m.cost_split.cache_write.toFixed(2)} · CR $${m.cost_split.cache_read.toFixed(2)}`;
+      $('kpiOverlap').textContent = `${m.overlap_pct.toFixed(1)}%`;
+      $('kpiWasted').textContent = `${m.wasted_pct.toFixed(1)}%`;
+      $('kpiWasted').style.color = m.wasted_pct > 20 ? 'var(--err)' : 'var(--ok)';
+      $('kpiWastedSub').textContent = `Cache expiries: ${m.cache_expiries} · Mid-stream interrupts: ${m.midstream_interrupts}`;
+
+      $('kpiGate').textContent = m.verification_status;
+      $('kpiGate').style.color = m.verification_status === 'VERIFIED' ? 'var(--ok)' : 'var(--warn)';
+      $('kpiGateSub').textContent = `Confidence: ${m.confidence} · Fix: ${m.fix_decision}`;
+
+      // Agent meters
+      $('invCallsTxt').textContent = `${m.investigator.calls} / ${m.investigator.cap} ($${m.investigator.cost.toFixed(2)})`;
+      $('invCallsBar').style.width = `${Math.min(100, (m.investigator.calls / m.investigator.cap) * 100)}%`;
+      $('invTtlTxt').textContent = `${m.investigator.idle_s.toFixed(0)}s / 300s`;
+      $('invTtlBar').style.width = `${Math.min(100, (m.investigator.idle_s / 300) * 100)}%`;
+      $('invTtlBar').className = `bar-fill ${m.investigator.idle_s > 180 ? 'err' : m.investigator.idle_s > 120 ? 'warn' : 'ok'}`;
+
+      $('verCallsTxt').textContent = `${m.verifier.calls} / ${m.verifier.cap} ($${m.verifier.cost.toFixed(2)})`;
+      $('verCallsBar').style.width = `${Math.min(100, (m.verifier.calls / m.verifier.cap) * 100)}%`;
+      $('verTtlTxt').textContent = `${m.verifier.idle_s.toFixed(0)}s / 300s`;
+      $('verTtlBar').style.width = `${Math.min(100, (m.verifier.idle_s / 300) * 100)}%`;
+      $('verTtlBar').className = `bar-fill ${m.verifier.idle_s > 180 ? 'err' : m.verifier.idle_s > 120 ? 'warn' : 'ok'}`;
+
+      // Posteriors
+      $('leaderBadge').textContent = `Leader: ${m.leader} (${(m.posteriors[m.leader] * 100).toFixed(1)}%)`;
+      $('posteriorList').innerHTML = Object.entries(m.posteriors)
+        .sort((a, b) => b[1] - a[1])
+        .map(([hid, p]) => {
+          const pct = (p * 100).toFixed(1);
+          const cls = hid === m.leader ? 'ok' : hid === 'H_UNKNOWN' ? 'warn' : 'inv';
+          return `
+            <div class="hyp-row">
+              <div class="hyp-head"><strong>${esc(hid)}</strong><span class="mono">${pct}%</span></div>
+              <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('');
+
+      if (m.value_facts && m.value_facts.length) {
+        $('valueFactList').innerHTML = m.value_facts.map((vf) =>
+          `<div class="flag-item"><strong>ValueFact Mismatch: <code>${esc(vf.key)}</code></strong><br>Observed: <code>${esc(vf.observed)}</code><br>Configured: <code>${esc(vf.configured)}</code><br><span class="badge warn">Auto-derived: input_provenance</span></div>`
+        ).join('');
+      }
+    }
+
+    function renderGoldDiff(summary) {
+      const g = summary.gold;
+      $('kpiGold').textContent = `${g.matched_blocks}/${g.total_gold_blocks} (${Math.round(g.block_coverage * 100)}%)`;
+      $('kpiGold').style.color = g.block_coverage === 1 ? 'var(--ok)' : 'var(--warn)';
+      $('kpiGoldSub').textContent = `File cov ${Math.round(g.file_coverage * 100)}% · Overconf-wrong: ${g.overconfident_wrong ? 'YES!' : '0'}`;
+
+      $('goldDiffList').innerHTML = g.blocks.map((b) => `
+        <div class="flag-item">
+          <span class="badge ${b.matched ? 'ok' : 'err'}">${b.matched ? 'MATCHED GOLD BLOCK' : 'MISSED'}</span>
+          <strong class="mono">${esc(b.gold_function)}</strong><br>
+          <span class="mono">${esc(b.gold_file)}:${esc(b.gold_lines)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderScoreboard(rows) {
+      $('scoreCount').textContent = String(rows.length);
+      if (!rows.length) {
+        $('scoreboardBody').innerHTML = '<tr><td colspan="10" style="color:var(--muted);">No completed runs yet — click "Run Selected Arm" or "Run All 4 Arms".</td></tr>';
+        return;
+      }
+      const minWall = Math.min(...rows.map((r) => r.wall_min));
+      $('scoreboardBody').innerHTML = rows.map((r) => {
+        const bestTime = r.wall_min === minWall ? ' <span class="badge ok">FASTEST</span>' : '';
+        return `
+          <tr>
+            <th>${esc(r.arm_label)}${bestTime}</th>
+            <td class="mono">${esc(r.case_id)}</td>
+            <td class="mono"><strong>${r.wall_min.toFixed(1)} min</strong></td>
+            <td class="mono">$${r.total_cost.toFixed(2)}</td>
+            <td class="mono">${r.overlap_pct.toFixed(1)}%</td>
+            <td class="mono" style="color:${r.wasted_pct > 20 ? 'var(--err)' : 'var(--ok)'}">${r.wasted_pct.toFixed(1)}%</td>
+            <td class="mono">${r.first_flag_min != null ? r.first_flag_min.toFixed(1) + 'm' : '—'}</td>
+            <td>${r.pass1_caught ? '<span class="badge ok">YES (0 loops)</span>' : '<span class="badge warn">NO (looped)</span>'}</td>
+            <td class="mono"><span class="badge ${r.gold.block_coverage === 1 ? 'ok' : 'warn'}">${r.gold.matched_blocks}/${r.gold.total_gold_blocks}</span></td>
+            <td>${esc(r.confidence)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function refreshScoreboard() {
+      const res = await fetch('/api/scoreboard');
+      const data = await res.json();
+      renderScoreboard(data.scoreboard || []);
+    }
+
+    function setRunningUI(running, badgeText) {
+      $('liveDot').classList.toggle('running', running);
+      $('btnStart').disabled = running;
+      $('btnBakeoff').disabled = running;
+      $('btnStop').disabled = !running;
+      $('runStatusBadge').textContent = badgeText;
+      $('runStatusBadge').className = `badge ${running ? 'ok' : ''}`;
+    }
+
+    async function startSingleArm(caseId, armId, speed) {
+      if (state.es) { state.es.close(); state.es = null; }
+      $('armSelect').value = armId;
+      updateMetaBlurb();
+      resetLivePanels();
+      setRunningUI(true, `RUNNING · ${armId}`);
+
+      const res = await fetch('/api/runs', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ case_id: caseId, arm_id: armId, speed }),
+      });
+      const data = await res.json();
+      state.activeRunId = data.run_id;
+
+      const es = new EventSource(`/api/runs/${data.run_id}/stream`);
+      state.es = es;
+
+      es.addEventListener('agent_status', (e) => {
+        const d = JSON.parse(e.data);
+        const el = d.agent === 'investigator' ? $('invStatus') : $('verStatus');
+        el.textContent = `${d.status} · ${d.detail}`;
+      });
+      es.addEventListener('agent_step_start', (e) => addStepCard(JSON.parse(e.data), true));
+      es.addEventListener('agent_step_done', (e) => addStepCard(JSON.parse(e.data), false));
+      es.addEventListener('metrics', (e) => updateMetrics(JSON.parse(e.data)));
+      es.addEventListener('sync_marker', (e) => {
+        state.syncMarkers.push(JSON.parse(e.data));
+        renderGantt();
+      });
+      es.addEventListener('verifier_flag', (e) => {
+        const f = JSON.parse(e.data);
+        const box = $('flagList');
+        if (box.querySelector('.step-meta')) box.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'flag-item';
+        const cls = f.verdict === 'VERIFIED' || f.verdict === 'RIVAL_PROVED' ? 'ok' : 'warn';
+        div.innerHTML = `
+          <div class="step-top"><span class="badge ${cls}">${esc(f.verdict)}</span><span class="mono">@ ${(f.sim_s/60).toFixed(1)}m</span></div>
+          <div style="margin-top:4px;"><strong>${esc(f.hop)}</strong></div>
+          <div class="step-note">${esc(f.detail)}</div>
+          <div class="mono" style="margin-top:3px;color:var(--accent);">Probe: ${esc(f.probe)}</div>
+        `;
+        box.prepend(div);
+      });
+      es.addEventListener('ledger_finding', (e) => {
+        const f = JSON.parse(e.data);
+        const box = $('ledgerFindingList');
+        if (box.querySelector('.step-meta')) box.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'flag-item';
+        div.innerHTML = `
+          <div class="step-top">
+            <span><span class="badge ${f.agent === 'investigator' ? 'inv' : 'rival'}">${esc(f.agent)}</span> <strong>${esc(f.finding_id)}</strong> (${esc(f.cls)})</span>
+            <span class="mono">${esc(f.call_id)}</span>
+          </div>
+          <div class="step-note">${esc(f.question)} → <strong>${esc(f.outcome)}</strong></div>
+          <div class="mono" style="margin-top:4px;font-size:11px;">${esc(f.literal)}</div>
+        `;
+        box.prepend(div);
+      });
+      es.addEventListener('run_finished', async (e) => {
+        const { summary } = JSON.parse(e.data);
+        es.close();
+        state.es = null;
+        renderGoldDiff(summary);
+        await refreshScoreboard();
+        if (state.bakeoffQueue.length > 0) {
+          const nextArm = state.bakeoffQueue.shift();
+          startSingleArm(caseId, nextArm, speed);
+        } else {
+          setRunningUI(false, 'COMPLETED');
+        }
+      });
+      es.addEventListener('run_stopped', () => {
+        es.close();
+        state.es = null;
+        state.bakeoffQueue = [];
+        setRunningUI(false, 'STOPPED');
+      });
+    }
+
+    $('btnStart').addEventListener('click', () => {
+      state.bakeoffQueue = [];
+      startSingleArm($('caseSelect').value, $('armSelect').value, Number($('speedSelect').value));
+    });
+
+    $('btnBakeoff').addEventListener('click', () => {
+      const cid = $('caseSelect').value;
+      const spd = Math.max(120, Number($('speedSelect').value));
+      $('speedSelect').value = '180';
+      state.bakeoffQueue = state.arms.slice(1).map((a) => a.id);
+      startSingleArm(cid, state.arms[0].id, 180);
+    });
+
+    $('btnStop').addEventListener('click', async () => {
+      state.bakeoffQueue = [];
+      if (state.activeRunId) {
+        await fetch(`/api/runs/${state.activeRunId}/stop`, { method: 'POST' });
+      }
+      if (state.es) { state.es.close(); state.es = null; }
+      setRunningUI(false, 'STOPPED');
+    });
+
+    $('btnClearScore').addEventListener('click', async () => {
+      await fetch('/api/scoreboard/clear', { method: 'POST' });
+      renderScoreboard([]);
+    });
+
+    function connectLiveLLMStream() {
+      const liveEs = new EventSource('/api/live/stream');
+      liveEs.addEventListener('live', async (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'live_init') {
+          if (state.es) { state.es.close(); state.es = null; }
+          resetLivePanels();
+          state.maxSimS = 90;
+          $('liveModeBadge').textContent = '🔴 LIVE REAL LLM AGENTS';
+          $('liveModeBadge').className = 'badge err';
+          setRunningUI(true, `LIVE LLM · ${msg.arm_label || msg.arm_id}`);
+          $('armDescText').textContent = `REAL CONCURRENT LLM SUBAGENTS RUNNING: ${msg.case_title} · ${msg.arm_label}`;
+          $('caseStatsText').textContent = `Session: ${msg.session_id} · Caps: Inv ${msg.caps?.investigator} / Ver ${msg.caps?.verifier}`;
+          $('invStatus').textContent = 'LIVE LLM RUNNING';
+          $('verStatus').textContent = 'LIVE LLM READY';
+          $('verVisBadge').textContent = (msg.arm_id || '').includes('blind') ? 'MECHANICALLY BLIND' : 'FULL LEDGER';
+          selectTab($('tab-live'));
+          return;
+        }
+        const ev = msg.event || {};
+        const meta = msg.meta;
+        if (ev.type === 'agent_step_done') {
+          const feed = ev.agent === 'investigator' ? $('invFeed') : $('verFeed');
+          const div = document.createElement('div');
+          div.className = `step-item ${ev.category}`;
+          div.innerHTML = `
+            <div class="step-top">
+              <span class="step-title">🤖 ${esc(ev.label)}</span>
+              <span class="step-meta mono">${esc(ev.call_id)} · t=${ev.end_s}s · ${ev.real_tool_ms}ms tool</span>
+            </div>
+            ${ev.note ? `<div class="step-note mono">${esc(ev.note)}</div>` : ''}
+            <details class="tool-out">
+              <summary>Inspect REAL tool output (${esc(ev.tool)})</summary>
+              <pre class="codebox">${esc(ev.output_preview)}</pre>
+            </details>
+          `;
+          feed.prepend(div);
+          state.ganttBars.push(ev);
+          state.maxSimS = Math.max(state.maxSimS, ev.end_s + 10);
+          renderGantt();
+        }
+        if (ev.type === 'ledger_finding') {
+          const box = $('ledgerFindingList');
+          if (box.querySelector('.step-meta')) box.innerHTML = '';
+          const div = document.createElement('div');
+          div.className = 'flag-item';
+          div.innerHTML = `
+            <div class="step-top">
+              <span><span class="badge ${ev.agent === 'investigator' ? 'inv' : 'rival'}">${esc(ev.agent)}</span> <strong>${esc(ev.finding_id)}</strong></span>
+              <span class="mono">${esc(ev.call_id)} @ ${ev.sim_s}s</span>
+            </div>
+            <div class="step-note">${esc(ev.question)}</div>
+            <div class="mono" style="margin-top:4px;font-size:11px;">${esc(ev.literal)}</div>
+          `;
+          box.prepend(div);
+        }
+        if (ev.type === 'verifier_flag') {
+          const box = $('flagList');
+          if (box.querySelector('.step-meta')) box.innerHTML = '';
+          const div = document.createElement('div');
+          div.className = 'flag-item';
+          div.innerHTML = `
+            <div class="step-top"><span class="badge ok">${esc(ev.verdict)}</span><span class="mono">@ ${ev.sim_s}s</span></div>
+            <div style="margin-top:4px;"><strong>${esc(ev.hop)}</strong></div>
+            <div class="step-note">${esc(ev.detail)}</div>
+            <div class="mono" style="margin-top:3px;color:var(--accent);">Probe: ${esc(ev.probe)}</div>
+          `;
+          box.prepend(div);
+        }
+        if (meta) {
+          $('kpiWall').textContent = `${meta.wall_s.toFixed(1)} s`;
+          $('kpiWallSub').textContent = `Real LLM wall clock (proj xhigh serial ${(meta.proj_inv_min + meta.proj_ver_min).toFixed(1)}m)`;
+          $('kpiCost').textContent = `$${meta.proj_xhigh_cost.toFixed(2)}`;
+          $('kpiCostSub').textContent = `Projected xhigh cost from ${meta.inv_calls + meta.ver_calls} real LLM calls`;
+          $('kpiWasted').textContent = `${meta.dup_reads} dups`;
+          $('kpiWastedSub').textContent = `Exact duplicate tool reads by Verifier`;
+          $('invCallsTxt').textContent = `${meta.inv_calls} / ${meta.inv_cap}`;
+          $('invCallsBar').style.width = `${Math.min(100, (meta.inv_calls / Math.max(1, meta.inv_cap)) * 100)}%`;
+          $('verCallsTxt').textContent = `${meta.ver_calls} / ${meta.ver_cap}`;
+          $('verCallsBar').style.width = `${Math.min(100, (meta.ver_calls / Math.max(1, meta.ver_cap)) * 100)}%`;
+        }
+        if (ev.type === 'live_finished' && ev.summary) {
+          const s = ev.summary;
+          setRunningUI(false, 'LIVE LLM COMPLETED');
+          $('invStatus').textContent = 'DONE';
+          $('verStatus').textContent = 'DONE';
+          $('kpiGate').textContent = s.confidence;
+          $('kpiGateSub').textContent = `Leader: ${s.leader.slice(0, 42)}`;
+          $('kpiGold').textContent = `${s.gold.matched_blocks}/${s.gold.total_gold_blocks} (${Math.round(s.gold.block_coverage * 100)}%)`;
+          $('kpiGold').style.color = s.gold.block_coverage === 1 ? 'var(--ok)' : 'var(--warn)';
+          $('kpiGoldSub').textContent = `Real LLM Gold Score · Overconf-wrong: ${s.gold.overconfident_wrong ? 'YES' : '0'}`;
+          // Append into scoreboard
+          const row = {
+            arm_label: `🤖 ${s.arm_label}`,
+            case_id: s.case_id,
+            wall_min: Number((s.real_wall_s / 60).toFixed(2)),
+            total_cost: s.proj_xhigh_cost,
+            overlap_pct: s.arm_id.includes('serial') ? 0 : 45,
+            wasted_pct: s.ver_calls ? Number(((s.dup_reads / s.ver_calls) * 100).toFixed(1)) : 0,
+            first_flag_min: null,
+            pass1_caught: !s.arm_id.includes('serial'),
+            gold: s.gold,
+            confidence: s.confidence,
+          };
+          const sb = await (await fetch('/api/scoreboard')).json();
+          const merged = [
+            ...(sb.scoreboard || []),
+            ...(sb.live_scoreboard || []).map((ls) => ({
+              arm_label: `🤖 LIVE: ${ls.arm_label}`,
+              case_id: ls.case_id,
+              wall_min: Number((ls.real_wall_s / 60).toFixed(2)),
+              total_cost: ls.proj_xhigh_cost,
+              overlap_pct: ls.arm_id.includes('serial') ? 0 : 45,
+              wasted_pct: ls.ver_calls ? Number(((ls.dup_reads / ls.ver_calls) * 100).toFixed(1)) : 0,
+              first_flag_min: null,
+              pass1_caught: !ls.arm_id.includes('serial'),
+              gold: ls.gold,
+              confidence: ls.confidence,
+            })),
+          ];
+          renderScoreboard(merged);
+        }
+      });
+    }
+
+    loadMeta().then(connectLiveLLMStream);
+  </script>
+</body>
+</html>

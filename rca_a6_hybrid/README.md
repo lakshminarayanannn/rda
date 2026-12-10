@@ -18,10 +18,11 @@ We tested **A6** (`1 Investigator + 1 fresh Adversarial Verifier`) in live shado
 | **Quality & Safety** | 2 wins, 1 tie | 0 wins, 1 tie, 2 losses (F1–F4 exposed; 0 OVW-High) | Closes **F1–F4**, **2 engine bugs**, and **4 hardened edge cases** (`37/37` tests passing) |
 
 ### Read in This Order
-1. **[`A6_1_MASTER_SPEC.md`](./A6_1_MASTER_SPEC.md)** — **The unified, conflict-free A6.1 blueprint** (reconciles all 4 independent reviews, shadow-mode findings, C1–C8 fixes, instruction-first vs. generic-server boundary, and blind 10–15 incident validation plan).
-2. **[`docs/A6_SHADOW_RESULTS.md`](./docs/A6_SHADOW_RESULTS.md)** — Raw empirical field report from the 3 shadow-mode incidents (44 sessions) and the 4 failure modes (F1–F4).
-3. **[`FINAL_REPORT.md`](./FINAL_REPORT.md)** — Original A6 mathematical foundations, prompt-cache proofs, binary-search raw-log seek engine, and $N = 1{,}000$ CRN benchmark.
-4. **[`visuals/rca-step-by-step.html`](./visuals/rca-step-by-step.html)** — Interactive visual walkthrough of the architecture and raw-log seek.
+1. **[`A6_1_MASTER_SPEC.md`](./A6_1_MASTER_SPEC.md)** — **The unified, conflict-free A6.1 blueprint** (current production target).
+2. **[`A6_2_BLIND_PARALLEL_FALSIFIER_SPEC.md`](./A6_2_BLIND_PARALLEL_FALSIFIER_SPEC.md)** — **Peer-review hardened A6.2-BPF v2.0 shadow-pilot specification** (Phase 0 ships Leased Serial Arm 0 first; Phase 1 paired ≥3-repeat 4-arm pilot).
+3. **[`docs/A6_SHADOW_RESULTS.md`](./docs/A6_SHADOW_RESULTS.md)** — Raw empirical field report from the 3 shadow-mode incidents (44 sessions) and the 4 failure modes (F1–F4).
+4. **[`FINAL_REPORT.md`](./FINAL_REPORT.md)** — Original A6 mathematical foundations, prompt-cache proofs, binary-search raw-log seek engine, and $N = 1{,}000$ CRN benchmark.
+5. **[`visuals/rca-step-by-step.html`](./visuals/rca-step-by-step.html)** — Interactive visual walkthrough of the architecture and raw-log seek.
 
 ### What Changed in A6.1 (C1–C8)
 - **C1 (`OPEN_CAUSAL_HOP` vs `INTERPRETATION_DISPUTE`):** Verifier returns per-hop verdicts (`SUPPORTED | CONTRADICTED | OPEN | DISPUTED | UNVERIFIABLE`); server computes overall verdict. `OPEN` requires a runnable separating/obligation probe and unlocks up to `2` bounded remediation rounds (`<= 20` calls each) with fresh re-verification (including closing `full_reverify` after Round 2). Pure disputes keep **0 rework loops**.
