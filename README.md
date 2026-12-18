@@ -7,6 +7,7 @@ This repository documents the end-to-end design, mathematical modeling, executab
 > 2. **[`rca_a6_hybrid/A6_2_BLIND_PARALLEL_FALSIFIER_SPEC.md`](./rca_a6_hybrid/A6_2_BLIND_PARALLEL_FALSIFIER_SPEC.md)** — **Peer-review hardened A6.2-BPF v2.0 shadow-pilot specification** (Phase 0 ships Leased Serial Arm 0 first, then runs a paired ≥3-repeat 4-arm pilot testing Truly Blind Parallel Falsifier vs. Arm 0, Arm 1 Doorbell, and Arm 3 Equal-Budget Solo).
 > 3. **[`rca_a6_hybrid/docs/A6_SHADOW_RESULTS.md`](./rca_a6_hybrid/docs/A6_SHADOW_RESULTS.md)** — First shadow-mode field results on 3 real incidents (`44` sessions) comparing A6 against the 10–14 agent baseline.
 > 4. **[`oss_parallel_lab/README.md`](./oss_parallel_lab/README.md)** — Live dual-agent observability UI (`http://127.0.0.1:8765`), replay-safe MCP CLI, and verbatim raw live-LLM transcripts (`sample_live_traces/`).
+> 5. **[Ledger-mediated coordination](./rca_a6_hybrid/simulation/ledger_coordination/README.md)** — Offline post-merge experiment, protocol, research references, and evaluation plan. Run `python3 -m unittest discover -s rca_a6_hybrid/simulation/ledger_coordination/ -v` without models or external services.
 
 ---
 
@@ -36,7 +37,7 @@ This repository documents the end-to-end design, mathematical modeling, executab
 ## Verify Everything Locally (Zero Dependencies — Python 3 Stdlib Only)
 
 ```bash
-# Run all 37 unit tests (14 A6 + 23 A6.1 regression & hardening tests)
+# Run the MCP server test suite
 python3 -m unittest discover -s rca_a6_hybrid/mcp_server/tests -v
 
 # Replay Incident C under A6 vs A6.1
